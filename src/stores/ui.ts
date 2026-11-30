@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import type { Release } from "@/lib/whatsNew";
+import { track } from "@/lib/usage";
 
 type SaveState = "idle" | "saving" | "error";
 
@@ -71,7 +72,10 @@ export const useUi = create<UiState>((set, get) => ({
   markdownSource: false,
   saveState: "idle",
   setMcpOpen: (mcpOpen) => set({ mcpOpen }),
-  setPaletteOpen: (paletteOpen) => set({ paletteOpen, paletteAside: false }),
+  setPaletteOpen: (paletteOpen) => {
+    if (paletteOpen && !get().paletteOpen) track("palette");
+    set({ paletteOpen, paletteAside: false });
+  },
   openPaletteAside: () => set({ paletteOpen: true, paletteAside: true }),
   setTasksOpen: (tasksOpen) => set({ tasksOpen }),
   setTagsOpen: (tagsOpen) => set({ tagsOpen }),
@@ -95,6 +99,7 @@ export const useUi = create<UiState>((set, get) => ({
     } else {
       restoreSidebar = sidebarHidden;
       set({ focusMode: true, sidebarHidden: true });
+      track("focus_mode");
     }
   },
   toggleMarkdownSource: () =>

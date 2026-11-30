@@ -1,3 +1,4 @@
+import { track } from "@/lib/usage";
 import type { Editor } from "@tiptap/react";
 import { useCallback, useEffect, useState } from "react";
 import { brokenLinksKey } from "./brokenLinks";
@@ -52,6 +53,7 @@ export function usePaneDialogs({
       if (mod && event.key.toLowerCase() === "f") {
         event.preventDefault();
         setFindWithReplace(event.altKey);
+        if (!findOpen) track("find_replace");
         setFindOpen(true);
       } else if (event.key === "Escape" && findOpen) {
         event.preventDefault();

@@ -132,6 +132,10 @@ const en = {
   "settings.language.zhCN": "简体中文",
   "settings.outlineSound": "Outline interaction sound",
   "settings.outlineSoundDetail": "Play a subtle tick while moving across sections",
+  "settings.privacy": "Privacy",
+  "settings.usageStats": "Anonymous usage statistics",
+  "settings.usageStatsDetail":
+    "Once a day, send how often features and agent tools were used and which settings are chosen. Never note text, titles, paths or anything that identifies you.",
   "settings.typewriter": "Typewriter scrolling",
   "settings.typewriterDetail":
     "In focus mode, keep the line you are writing in the middle and dim the rest.",
@@ -591,6 +595,9 @@ const zhCN = {
   "settings.language.zhCN": "简体中文",
   "settings.outlineSound": "目录交互音效",
   "settings.outlineSoundDetail": "在章节刻度之间移动时播放轻微 Tick 音效",
+  "settings.privacy": "隐私",
+  "settings.usageStats": "匿名使用统计",
+  "settings.usageStatsDetail": "每天发送一次各功能和 agent 工具用了几次、设置选了哪一项。不含笔记内容、标题、路径，也不含任何能认出你的信息。",
   "settings.typewriter": "打字机滚动",
   "settings.typewriterDetail": "专注模式下，正在写的那一行保持在窗口中间，其余段落减淡。",
   "settings.typography": "排版",

@@ -152,7 +152,8 @@ See [AGENTS.md](./AGENTS.md) for architecture details, or [CONTRIBUTING.md](./CO
 ## Data & Privacy
 
 - Notes are stored locally as user-owned files
-- No analytics, tracking, accounts, or note-content uploads
+- No accounts, and nothing from your notes is ever uploaded
+- Anonymous usage statistics, once a day: how often features and agent tools were used and which settings are chosen — no note text, titles or paths. Off in Settings › General, or with `DO_NOT_TRACK=1`
 - Automatic updates use the signed release feed at
   `download.ornata.app/products/ornata-markd/channels/stable/latest.json`
 - Export your notes anytime — they're already just files

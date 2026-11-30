@@ -19,6 +19,7 @@ import {
   type StepDirection,
 } from "@/lib/split";
 import type { NavHistory } from "@/lib/navHistory";
+import { track } from "@/lib/usage";
 import type { LinkRewrite, NoteRef, TabRef } from "@/lib/types";
 
 /**
@@ -110,6 +111,7 @@ export const useTabs = create<TabsState>((set, get) => {
   openAside: (focused, target) => {
     const next = openAside(panes(), focused, target, maxPanesFor(window.innerWidth));
     if (next.split === get().split) return;
+    if (!get().split) track("split");
     get().open(target);
     apply(next);
   },

@@ -84,6 +84,7 @@ pub fn dispatch(args: &[String]) -> Option<i32> {
     if !COMMANDS.contains(&first) {
         return None;
     }
+    crate::usage::record(&format!("cli:{first}"));
     Some(match run(first, &args[1..]) {
         Ok(()) => 0,
         Err(message) => {

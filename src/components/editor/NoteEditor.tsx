@@ -1,3 +1,4 @@
+import { track } from "@/lib/usage";
 import { EditorContent } from "@tiptap/react";
 import {
   IconHistory,
@@ -196,7 +197,10 @@ export const NoteEditor = memo(function NoteEditor({
         {note.kind === "vault" && !content.missing && (
           <button
             type="button"
-            onClick={() => setHistoryOpen(true)}
+            onClick={() => {
+              track("note_history");
+              setHistoryOpen(true);
+            }}
             title={t("history.title")}
             className="rounded p-1 transition-colors duration-100 hover:text-muted"
           >

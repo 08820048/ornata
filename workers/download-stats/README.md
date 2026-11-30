@@ -8,6 +8,12 @@ device once a day and cannot be followed across days. Resumed downloads count on
 also adds its version and system to the update check (`?v=…&t=…`, from the endpoint in `tauri.conf.json`), so
 active devices can be split by version; only values shaped like a version or a system are accepted.
 
+It also takes the app's anonymous usage counts: `POST /usage`, one report per finished day from
+`src-tauri/src/usage_report.rs` (version, system, counts by event name, the settings' choices — never
+free text; `src/usage.ts` drops anything not shaped like that). Each event is one data point in the
+`ornata_usage` dataset with the same one-day device hash. Report: `bun scripts/usage-stats.js [days]`.
+Users switch it off in Settings › General, or with `DO_NOT_TRACK=1`.
+
 - Column contract: `src/index.ts` (`record`) and `scripts/download-stats.js` (header comment).
 - Report: `CLOUDFLARE_ACCOUNT_ID=… CLOUDFLARE_API_TOKEN=… bun scripts/download-stats.js [days]`
 - Tests: `bun test tests/download-stats.test.ts` (the path rules); the Worker itself is checked by

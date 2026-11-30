@@ -12,7 +12,7 @@ mod project_tools;
 mod section_tools;
 pub(crate) mod presence;
 mod tools;
-mod vault_path;
+pub(crate) mod vault_path;
 
 
 

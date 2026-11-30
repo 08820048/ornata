@@ -69,7 +69,43 @@ export function GeneralSection() {
       <SettingGroup title={t("settings.backup")}>
         <BackupSettings />
       </SettingGroup>
+      <SettingGroup title={t("settings.privacy")}>
+        <UsageStatsRow />
+      </SettingGroup>
     </>
+  );
+}
+
+/** Read by every process from config.json (`usage.rs`), so saving is enough. */
+function UsageStatsRow() {
+  const t = useT();
+  const [enabled, setEnabled] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    ipc
+      .getUsageStats()
+      .then((value) => {
+        if (!cancelled) setEnabled(value !== false);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const save = (next: boolean) => {
+    setEnabled(next);
+    ipc.setUsageStats(next).catch((err) => {
+      setEnabled(!next);
+      toast.error(err instanceof Error ? err.message : String(err));
+    });
+  };
+
+  return (
+    <SettingRow label={t("settings.usageStats")} hint={t("settings.usageStatsDetail")}>
+      <Toggle checked={enabled} onChange={save} label={t("settings.usageStats")} />
+    </SettingRow>
   );
 }
 

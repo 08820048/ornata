@@ -30,6 +30,7 @@ import { applyPalettes, applyTheme } from "@/lib/theme";
 import { broadcastSettings } from "@/lib/settingsSync";
 import { dailyRel } from "@/lib/dateLinks";
 import { useTabs } from "@/stores/tabs";
+import { track } from "@/lib/usage";
 import { t } from "@/stores/locale";
 
 type Status = "loading" | "welcome" | "ready";
@@ -392,6 +393,7 @@ export const useVault = create<VaultState>((set, get) => ({
   setView: (view, options) => {
     const previous = get().view;
     set({ view });
+    if (view && view.type !== "note" && previous?.type !== view.type) track(`view_${view.type}`);
     // Moves focus between panes, and records the visit in the focused pane's
     // own history (not when stepping through that history, or just refocusing).
     useTabs.getState().followFocus(

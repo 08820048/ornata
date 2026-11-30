@@ -635,6 +635,26 @@ pub fn set_pdf_settings(app: AppHandle, pdf: PdfSettings) -> AppResult<()> {
 }
 
 #[tauri::command]
+pub fn get_usage_stats(app: AppHandle) -> bool {
+    config::load(&app).usage_stats
+}
+
+#[tauri::command]
+pub fn set_usage_stats(app: AppHandle, enabled: bool) -> AppResult<()> {
+    let mut cfg = config::load(&app);
+    cfg.usage_stats = enabled;
+    config::save(&app, &cfg)
+}
+
+/// Count one use of an app feature; names outside `usage::FEATURES` are ignored.
+#[tauri::command]
+pub fn record_usage(event: String) {
+    if crate::usage::FEATURES.contains(&event.as_str()) {
+        crate::usage::record(&event);
+    }
+}
+
+#[tauri::command]
 pub fn get_typewriter_scroll(app: AppHandle) -> bool {
     config::load(&app).typewriter_scroll
 }

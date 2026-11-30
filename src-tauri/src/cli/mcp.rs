@@ -100,6 +100,10 @@ pub(super) fn handle(root: &Path, level: Level, client: &str, message: &Value) -
             if name == "claim_issue" && !client.is_empty() && client != "unknown" {
                 args["agent"] = json!(client);
             }
+            if tools().iter().any(|t| t.name == name) {
+                crate::usage::record(&format!("tool:{name}"));
+                crate::usage::record(&format!("client:{}", crate::usage::slug(client)));
+            }
             let (text, is_error) = match call(root, level, name, &args) {
                 Ok(value) => (serde_json::to_string_pretty(&value).unwrap_or_default(), false),
                 Err(err) => (err.to_string(), true),

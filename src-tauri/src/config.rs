@@ -50,6 +50,10 @@ pub struct AppConfig {
     /// The in-app MCP server (HTTP on localhost), switched from the MCP panel.
     #[serde(default)]
     pub mcp_server: McpServerConfig,
+    /// Anonymous daily usage counts (`usage.rs`), on unless switched off in
+    /// Settings › General. Read straight from the file by every process.
+    #[serde(default = "default_usage_stats")]
+    pub usage_stats: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -227,6 +231,10 @@ const fn default_typewriter_scroll() -> bool {
     true
 }
 
+const fn default_usage_stats() -> bool {
+    true
+}
+
 impl Default for AppConfig {
     fn default() -> Self {
         Self {
@@ -245,6 +253,7 @@ impl Default for AppConfig {
             pdf: PdfSettings::default(),
             cli_access: HashMap::new(),
             mcp_server: McpServerConfig::default(),
+            usage_stats: default_usage_stats(),
         }
     }
 }
@@ -380,6 +389,7 @@ mod tests {
         assert!(config.outline_sound);
         assert!(config.cursor_animation);
         assert!(config.typewriter_scroll);
+        assert!(config.usage_stats, "usage counts are on unless switched off");
         let off: AppConfig = serde_json::from_str(r#"{"typewriterScroll":false}"#).unwrap();
         assert!(!off.typewriter_scroll);
         assert!(serde_json::to_string(&config).unwrap().contains("cursorAnimation"));

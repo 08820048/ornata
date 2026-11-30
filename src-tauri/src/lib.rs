@@ -37,6 +37,8 @@ mod projects;
 mod tasks;
 mod settings_window;
 mod upload;
+mod usage;
+mod usage_report;
 mod util;
 mod vault;
 mod vault_guard;
@@ -144,6 +146,9 @@ pub fn run() {
             commands::set_image_upload,
             commands::get_pdf_settings,
             commands::set_pdf_settings,
+            commands::get_usage_stats,
+            commands::set_usage_stats,
+            commands::record_usage,
             commands::get_typewriter_scroll,
             commands::set_typewriter_scroll,
             commands::get_typography,
@@ -172,6 +177,7 @@ pub fn run() {
             open_external(app.handle(), launch_paths(std::env::args()));
             // The MCP server comes back up if it was left on.
             cli::app_api::autostart(app.handle());
+            usage_report::start(app.handle().clone());
             Ok(())
         })
         .on_window_event(|window, event| {

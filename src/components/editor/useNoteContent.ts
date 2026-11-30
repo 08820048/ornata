@@ -1,3 +1,4 @@
+import { track } from "@/lib/usage";
 import type { Editor } from "@tiptap/react";
 import { NOTES_CHANGED } from "@/lib/vaultEvents";
 import type { SlashMenuState } from "./SlashMenu";
@@ -622,6 +623,7 @@ export function useNoteContentEffects({
               : action === "export-html"
                 ? "html"
                 : "clipboard";
+          track(kind === "pdf" ? "export_pdf" : kind === "html" ? "export_html" : "export_copy");
           await ipc.startPrintExport({
             markdown: body,
             vaultRoot: noteAssetRoot(useVault.getState().root, noteRef.current),

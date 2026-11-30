@@ -193,6 +193,9 @@ export const ipc = {
   getImageUpload: () => call<ImageUpload>("get_image_upload"),
   getPdfSettings: () => call<PdfSettings>("get_pdf_settings"),
   setPdfSettings: (pdf: PdfSettings) => call<void>("set_pdf_settings", { pdf }),
+  getUsageStats: () => call<boolean>("get_usage_stats"),
+  setUsageStats: (enabled: boolean) => call<void>("set_usage_stats", { enabled }),
+  recordUsage: (event: string) => call<void>("record_usage", { event }),
   getTypewriterScroll: () => call<boolean>("get_typewriter_scroll"),
   setTypewriterScroll: (enabled: boolean) =>
     call<void>("set_typewriter_scroll", { enabled }),

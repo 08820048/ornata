@@ -15,7 +15,7 @@ export const FAQS_EN: Faq[] = [
   },
   {
     q: "Does Ornata collect any data?",
-    a: "No analytics, tracking or accounts are built into the app. Besides loading remote images that your notes point to and any image upload you set up yourself, the only thing it contacts us for is checking for and downloading updates. Our download server keeps anonymous counts of what was fetched (an installer or an update check, which also says which version and system the app is), the release and the country, plus a one-day hash of the network address so a device is counted once a day; the hash cannot be followed from one day to the next, and we do not store IP addresses or anything from your notes.",
+    a: "Nothing from your notes, ever, and no account. The app sends anonymous usage statistics once a day: how often each feature and agent tool was used, which settings are chosen (a palette, the language, the agent access level), the app version, the system and the country. No note text, titles, paths or ids are in them. Switch them off in Settings › General, or set DO_NOT_TRACK=1. Otherwise it only loads remote images your notes point to, uploads images if you set that up, and checks for updates. Our download server counts installers and update checks the same way: a one-day hash of the network address counts a device once a day and cannot be followed from one day to the next, and IP addresses are not stored.",
   },
   {
     q: "Is there sync?",
@@ -93,7 +93,7 @@ export const FAQS_ZH: Faq[] = [
   },
   {
     q: "Ornata 会收集数据吗？",
-    a: "应用里没有内置任何统计、追踪或账号。除了加载笔记里引用的远程图片、以及你自己设置的图片上传，它唯一联系我们的地方就是检查和下载更新。我们的下载服务器只保留匿名的汇总计数：被取走的是什么（安装包或更新检查，更新检查会带上应用自己的版本和系统）、版本和国家，外加一个只在当天有效的网络地址哈希，用来让同一台设备一天只算一次；这个哈希无法跨天追踪，我们也不保存 IP 地址，更不会有你笔记里的任何内容。",
+    a: "不会收集你笔记里的任何内容，也不需要账号。应用每天发送一次匿名使用统计：各功能和 agent 工具用了几次、设置选了哪一项（配色、语言、agent 权限档位等）、应用版本、系统和国家，不含笔记内容、标题、路径或任何 ID。可以在设置 › 通用里关掉，或设置环境变量 DO_NOT_TRACK=1。除此之外，应用只会加载笔记里引用的远程图片、执行你自己设置的图片上传、检查更新。下载服务器对安装包和更新检查也是这样计数：用一个只在当天有效的网络地址哈希让同一台设备一天只算一次，这个哈希无法跨天追踪，我们也不保存 IP 地址。",
   },
   {
     q: "有同步功能吗？",

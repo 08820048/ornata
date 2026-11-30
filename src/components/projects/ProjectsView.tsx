@@ -1,3 +1,4 @@
+import { track } from "@/lib/usage";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { IconCircleOff, IconClipboardCopy, IconFileText, IconFileArrowRight, IconLayoutKanban, IconList, IconNotes, IconPlus } from "@tabler/icons-react";
@@ -59,6 +60,7 @@ export function ProjectsView({ active }: { active: boolean }) {
     localStorage.getItem("ornata.projects.mode") === "board" ? "board" : "list",
   );
   const pickMode = (next: "list" | "board") => {
+    if (next === "board" && mode !== "board") track("board_view");
     setMode(next);
     localStorage.setItem("ornata.projects.mode", next);
   };
