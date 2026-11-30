@@ -16,6 +16,7 @@ mod history;
 mod link_rewrite;
 mod image_source;
 mod legacy;
+mod line_diff;
 mod mentions;
 mod notes;
 #[cfg(target_os = "macos")]
@@ -27,6 +28,7 @@ mod print_export;
 mod reveal;
 mod revision;
 mod search;
+mod sections;
 mod tags;
 mod templates;
 mod issue_move;

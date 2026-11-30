@@ -37,6 +37,10 @@ and edit it directly with ordinary file tools.
   file — the filename is the title; there are no IDs or required frontmatter.
 - Keep content plain Markdown; don't invent app-specific syntax.
 - Ornata picks up external changes when its window regains focus.
+- Through Ornata's MCP tools: read a long note with `get_outline` and
+  `read_section`, edit one part with `edit_section`, and pass the `rev` you
+  read back as `expectedRev`. A conflict means the note changed since you read
+  it (the user may be typing in it): read it again and redo the edit.
 
 ## Projects and issues
 

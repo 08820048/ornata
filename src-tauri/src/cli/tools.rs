@@ -1,12 +1,12 @@
 use std::path::Path;
-use std::process::Command;
 
 use serde_json::{json, Value};
 
+use super::dates::day;
 use crate::agent_tools::{self, AgentPermission, BridgeRequest};
 use crate::config::CliAccess;
 use crate::error::{AppError, AppResult};
-use crate::{backlinks, notes, revision, tasks, templates, vault, vault_guard};
+use crate::{backlinks, line_diff, notes, revision, tasks, templates, vault, vault_guard};
 
 /// What a connection may do, lowest to highest. A tool needs a level and is
 /// refused below it.
@@ -74,6 +74,7 @@ pub fn tools() -> Vec<Tool> {
     let text = json!({ "type": "string", "description": "Markdown text" });
     let date = json!({ "type": "string", "description": "YYYY-MM-DD; defaults to today" });
     let rev = json!({ "type": "string", "description": "The rev read_note returned. The write is refused with a conflict if the note changed since; read it again and redo the edit." });
+    let dry = json!({ "type": "boolean", "description": "Only return the diff the write would make" });
     let tool = |name, description, needs, schema| Tool { name, description, needs, schema };
     let mut all = vec![
         tool("vault_info", "Describe the vault: folder, note count, and what this connection may do.", Level::ReadOnly, object(json!({}), &[])),
@@ -88,9 +89,9 @@ pub fn tools() -> Vec<Tool> {
         tool("create_note", "Create a note, optionally with Markdown content.", Level::Write,
             object(json!({ "title": { "type": "string" }, "directory": { "type": "string", "description": "Folder path; default is the notes root" }, "content": text }), &["title"])),
         tool("update_note", "Replace a note's whole content. The previous text is kept in the note's history. Pass expectedRev from read_note.", Level::Write,
-            object(json!({ "path": path, "content": text, "expectedRev": rev }), &["path", "content"])),
+            object(json!({ "path": path, "content": text, "expectedRev": rev, "dryRun": dry }), &["path", "content"])),
         tool("append_to_note", "Append Markdown to the end of a note.", Level::Write,
-            object(json!({ "path": path, "content": text, "expectedRev": rev }), &["path", "content"])),
+            object(json!({ "path": path, "content": text, "expectedRev": rev, "dryRun": dry }), &["path", "content"])),
         tool("add_to_daily_note", "Append Markdown to a day's note, creating it from the daily template if needed.", Level::Write,
             object(json!({ "text": text, "date": date }), &["text"])),
         tool("complete_task", "Tick an open task. Pass the path, line, and text from list_tasks; refused if the line changed.", Level::Write,
@@ -102,6 +103,7 @@ pub fn tools() -> Vec<Tool> {
             object(json!({ "path": path, "directory": { "type": "string", "description": "Target folder; empty for the notes root" } }), &["path"])),
         tool("delete_note", "Move a note or folder to the system Trash.", Level::Destructive, object(json!({ "path": path }), &["path"])),
     ];
+    all.extend(super::section_tools::definitions());
     all.extend(super::project_tools::definitions());
     all
 }
@@ -117,42 +119,6 @@ pub(super) fn opt<'a>(args: &'a Value, key: &str) -> &'a str {
     args.get(key).and_then(Value::as_str).unwrap_or("")
 }
 
-/// `date` with a format; the local time zone needs no extra dependency.
-/// `format` is a strftime pattern with a leading `+`.
-fn local(format: &str) -> String {
-    #[cfg(windows)]
-    let out = {
-        use std::os::windows::process::CommandExt;
-        let net = format
-            .trim_start_matches('+')
-            .replace("%Y", "yyyy").replace("%m", "MM").replace("%d", "dd")
-            .replace("%H", "HH").replace("%M", "mm");
-        Command::new("powershell")
-            .args(["-NoProfile", "-Command", &format!("Get-Date -Format '{net}'")])
-            .creation_flags(0x0800_0000)
-            .output()
-    };
-    #[cfg(not(windows))]
-    let out = Command::new("date").arg(format).output();
-    out
-        .ok()
-        .and_then(|out| String::from_utf8(out.stdout).ok())
-        .map(|s| s.trim().to_string())
-        .filter(|s| !s.is_empty())
-        .unwrap_or_else(|| "1970-01-01".into())
-}
-
-fn day(args: &Value) -> AppResult<String> {
-    let date = opt(args, "date");
-    if date.is_empty() {
-        return Ok(local("+%Y-%m-%d"));
-    }
-    let ok = date.len() == 10
-        && date.char_indices().all(|(i, c)| if i == 4 || i == 7 { c == '-' } else { c.is_ascii_digit() });
-    ok.then(|| date.to_string())
-        .ok_or_else(|| AppError::InvalidInput("date must look like 2026-10-18".into()))
-}
-
 fn bridge(root: &Path, level: Level, action: &str, args: Value) -> AppResult<Value> {
     let request = BridgeRequest { resource: "notes".into(), action: action.into(), args };
     Ok(agent_tools::execute(root, level.permission(), request)?.value)
@@ -162,14 +128,19 @@ fn exists(root: &Path, rel: &str) -> bool {
     notes::read_note(root, rel).is_ok()
 }
 
-/// Append `line` to `rel`, keeping exactly one newline between the old text
-/// and the new, and one at the end. Refused if `expected` is a stale rev;
-/// returns the new rev.
+/// `current` with `line` appended: exactly one newline between the old text
+/// and the new, and one at the end.
+fn appended(current: &str, line: &str) -> String {
+    let base = current.trim_end_matches('\n');
+    if base.is_empty() { format!("{}\n", line.trim_end()) } else { format!("{base}\n{}\n", line.trim_end()) }
+}
+
+/// Append `line` to `rel`; refused if `expected` is a stale rev. Returns the
+/// new rev.
 fn append(root: &Path, rel: &str, line: &str, expected: Option<&str>) -> AppResult<String> {
     let current = notes::read_note(root, rel)?;
     revision::check(rel, &current, expected)?;
-    let base = current.trim_end_matches('\n');
-    let next = if base.is_empty() { format!("{}\n", line.trim_end()) } else { format!("{base}\n{}\n", line.trim_end()) };
+    let next = appended(&current, line);
     notes::write_note_forced_snapshot(root, rel, &next)?;
     Ok(revision::of(&next))
 }
@@ -219,6 +190,9 @@ pub fn call(root: &Path, level: Level, name: &str, args: &Value) -> AppResult<Va
     if let Some(path) = args.get("path").and_then(Value::as_str) {
         vault_guard::contained_rel(root, path)?;
     }
+    if let Some(result) = super::section_tools::call(root, name, args) {
+        return result;
+    }
     if let Some(result) = super::project_tools::call(root, name, args) {
         return result;
     }
@@ -266,6 +240,12 @@ pub fn call(root: &Path, level: Level, name: &str, args: &Value) -> AppResult<Va
         "delete_note" => bridge(root, level, "delete", args.clone()),
         "append_to_note" => {
             let rel = arg(args, "path")?;
+            if agent_tools::dry_run(args) {
+                let current = notes::read_note(root, rel)?;
+                revision::check(rel, &current, agent_tools::expected_rev(args))?;
+                let diff = line_diff::diff(&current, &appended(&current, arg(args, "content")?));
+                return Ok(json!({ "path": rel, "rev": revision::of(&current), "dryRun": true, "diff": diff }));
+            }
             let rev = append(root, rel, arg(args, "content")?, agent_tools::expected_rev(args))?;
             Ok(json!({ "path": rel, "rev": rev }))
         }

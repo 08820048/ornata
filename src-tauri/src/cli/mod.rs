@@ -4,10 +4,12 @@
 //! allows it, writes. See `tools` for the shared tool set.
 
 mod commands;
+mod dates;
 pub(crate) mod app_api;
 pub(crate) mod http;
 mod mcp;
 mod project_tools;
+mod section_tools;
 pub(crate) mod presence;
 mod tools;
 mod vault_path;

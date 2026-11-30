@@ -7,7 +7,7 @@ use super::{mcp, vault_path};
 
 const COMMANDS: &[&str] = &[
     "mcp", "vault", "list", "read", "search", "backlinks", "tasks", "daily", "journal", "create",
-    "append", "done",
+    "append", "done", "outline", "section",
 ];
 
 const HELP: &str = "\
@@ -21,6 +21,8 @@ COMMANDS
   vault                       Show the vault and what this connection may do
   list [--folder DIR]         List notes
   read <path>                 Print a note's Markdown
+  outline <path>              A note's headings, with their lines
+  section <path> <heading…>   Print one section (the heading and what is under it)
   search <query…> [--limit N] Search titles and content
   backlinks <path>            Notes that link to a note
   tasks                       Every open task in the vault
@@ -156,6 +158,8 @@ pub fn execute(
             ("search_notes", args)
         }
         "backlinks" => ("get_backlinks", json!({ "path": first()? })),
+        "outline" => ("get_outline", json!({ "path": first()? })),
+        "section" => ("read_section", json!({ "path": first()?, "heading": words[1..].join(" ") })),
         "tasks" => ("list_tasks", json!({})),
         "daily" => ("get_daily_note", with_date(json!({}))),
         "journal" => {
@@ -180,8 +184,8 @@ pub fn execute(
         other => return Err(format!("unknown command: {other}")),
     };
     let value = call(root, level, tool, &args).map_err(|e| e.to_string())?;
-    // `read` prints the note itself, not a JSON wrapper.
-    if command == "read" {
+    // `read` and `section` print the Markdown itself, not a JSON wrapper.
+    if command == "read" || command == "section" {
         if let Some(content) = value.get("content").and_then(Value::as_str) {
             return Ok(content.trim_end_matches('\n').to_string());
         }
@@ -242,6 +246,8 @@ mod tests {
         assert!(tasks.contains("ship") && tasks.contains("follow up"));
         let found = run_cmd(root, w, "search", &["plan"], "").unwrap();
         assert!(found.contains("Plan.md"));
+        assert!(run_cmd(root, w, "outline", &["Plan.md"], "").unwrap().contains("\"title\": \"Plan\""));
+        assert_eq!(run_cmd(root, w, "section", &["Plan.md", "plan"], "").unwrap(), "# Plan\n- [ ] ship\n- [ ] test");
     }
 
     #[test]

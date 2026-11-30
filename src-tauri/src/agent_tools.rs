@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
 use crate::error::{AppError, AppResult};
-use crate::{notes, revision, search, vault, vault_guard};
+use crate::{line_diff, notes, revision, search, vault, vault_guard};
 
 /// What a caller may do to the vault's notes.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -105,7 +105,13 @@ fn execute_notes(
             require(permission, PermissionRequirement::Write, action)?;
             let path = required_string(args, "path")?;
             let content = required_string(args, "content")?;
-            revision::check(path, &notes::read_note(root, path)?, expected_rev(args))?;
+            let current = notes::read_note(root, path)?;
+            revision::check(path, &current, expected_rev(args))?;
+            if dry_run(args) {
+                return Ok(BridgeOutcome {
+                    value: json!({ "path": path, "rev": revision::of(&current), "dryRun": true, "diff": line_diff::diff(&current, content) }),
+                });
+            }
             notes::write_note_forced_snapshot(root, path, content)?;
             json!({ "path": path, "rev": revision::of(content) })
         }
@@ -172,6 +178,11 @@ fn required_string<'a>(args: &'a Value, key: &str) -> AppResult<&'a str> {
 /// The `expectedRev` a write passes back from `read_note`, if any.
 pub(crate) fn expected_rev(args: &Value) -> Option<&str> {
     args.get("expectedRev").and_then(Value::as_str)
+}
+
+/// `dryRun: true`: show the diff, write nothing.
+pub(crate) fn dry_run(args: &Value) -> bool {
+    args.get("dryRun").and_then(Value::as_bool).unwrap_or(false)
 }
 
 fn optional_string<'a>(args: &'a Value, key: &str) -> &'a str {
