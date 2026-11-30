@@ -14,13 +14,15 @@ import type { CliAccess } from "@/lib/types";
 import { cx } from "@/lib/utils";
 import { useT } from "@/stores/locale";
 import { useMcp, useMcpPolling } from "@/stores/mcp";
+import { Button } from "@/components/ui/Button";
+import { SettingBlock, SettingGroup, SettingRow } from "@/components/settings/controls";
 
 const LEVELS: CliAccess[] = ["off", "readOnly", "readWrite", "full"];
 
 /**
- * MCP controls, laid out like a small preferences sheet rather than a
- * document: a status line, one access row, one agent's setup at a time (tabs),
- * and the command line tool. Shared by the dialog and the Settings window.
+ * MCP controls in the settings' grouped cards: the server, this vault's
+ * access, one agent's setup at a time (tabs), then the token and the command
+ * line tool. Shared by the MCP dialog and Settings › Agents.
  */
 export function McpPanel() {
   const t = useT();
@@ -110,42 +112,35 @@ export function McpPanel() {
   };
 
   return (
-    <div className="space-y-5">
-      <div
-        role="status"
-        className={cx(
-          "flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-[12.5px]",
-          connected ? "bg-success/12 text-ink" : "bg-sunken text-muted",
-        )}
-      >
-        <span
-          aria-hidden
-          className={cx("size-2 shrink-0 rounded-full", connected ? "bg-success" : "bg-faint")}
-        />
-        <span className="min-w-0 flex-1 truncate">{banner}</span>
-        <button
-          type="button"
-          disabled={busy}
-          onClick={toggleServer}
-          className="h-7 shrink-0 rounded-md border border-line bg-bg px-2.5 text-[12px] font-medium text-ink transition-colors duration-100 hover:bg-hover disabled:opacity-60"
+    <div className="space-y-7">
+      <SettingGroup title={t("settings.agents.server")} keywords="mcp server connect 连接 服务">
+        <SettingRow
+          label={
+            <span className="flex items-center gap-2">
+              <span aria-hidden className={cx("size-2 shrink-0 rounded-full", connected ? "bg-success" : "bg-faint")} />
+              <span role="status" className="min-w-0 truncate">{banner}</span>
+            </span>
+          }
+          keywords={banner}
         >
-          {status.server.running ? t("mcp.server.disconnect") : t("mcp.server.connect")}
-        </button>
-      </div>
+          <Button variant="outline" size="sm" disabled={busy} onClick={toggleServer}>
+            {status.server.running ? t("mcp.server.disconnect") : t("mcp.server.connect")}
+          </Button>
+        </SettingRow>
+      </SettingGroup>
 
-      <section>
-        <h3 className="text-[13px] font-semibold text-ink">{t("mcp.access.title")}</h3>
-        <p className="mt-0.5 text-[11.5px] text-faint">{t("mcp.access.hint")}</p>
-        <div className="mt-2.5 flex items-center justify-between gap-4">
-          <span className="min-w-0 truncate text-[13px] text-ink" title={status.vaultPath}>
-            {vaultName}
-          </span>
+      <SettingGroup title={t("mcp.access.title")} hint={t("mcp.access.hint")} keywords="access permission read write 权限 读写">
+        <SettingRow
+          label={<span title={status.vaultPath}>{vaultName}</span>}
+          hint={t(`mcp.access.${status.access}.detail` as MessageKey)}
+          keywords={vaultName}
+        >
           <select
             aria-label={t("mcp.access.title")}
             value={status.access}
             disabled={busy}
             onChange={(event) => setAccess(event.target.value as CliAccess)}
-            className="h-8 shrink-0 cursor-pointer rounded-lg border border-line bg-bg px-2.5 text-[12.5px] text-ink outline-none transition-colors duration-100 hover:bg-hover focus-visible:border-ink disabled:opacity-60"
+            className="h-8 cursor-pointer rounded-lg border border-line bg-bg px-2.5 text-[12.5px] text-ink outline-none transition-colors duration-100 hover:bg-hover focus-visible:border-ink disabled:opacity-60"
           >
             {LEVELS.map((level) => (
               <option key={level} value={level}>
@@ -153,88 +148,78 @@ export function McpPanel() {
               </option>
             ))}
           </select>
-        </div>
-        <p className="mt-2 text-[11.5px] leading-5 text-muted">
-          {t(`mcp.access.${status.access}.detail` as MessageKey)}
-        </p>
-      </section>
+        </SettingRow>
+      </SettingGroup>
 
-      <section>
-        <h3 className="text-[13px] font-semibold text-ink">{t("mcp.connect.title")}</h3>
-        <p className="mt-0.5 text-[11.5px] text-faint">{t("mcp.connect.detail")}</p>
-        <div role="tablist" aria-label={t("mcp.connect.title")} className="mt-2.5 flex flex-wrap gap-1.5">
-          {commands.map((command) => (
-            <button
-              key={command.id}
-              type="button"
-              role="tab"
-              aria-selected={command.id === agent}
-              onClick={() => setAgent(command.id)}
-              className={cx(
-                "h-7 rounded-full px-3 text-[12px] font-medium transition-colors duration-100",
-                command.id === agent ? "bg-invert text-invert-ink" : "bg-sunken text-muted hover:bg-active hover:text-ink",
-              )}
-            >
-              {command.label}
-            </button>
-          ))}
-        </div>
-        <div className="relative mt-2 rounded-xl border border-line-soft bg-sunken">
-          <pre className="max-h-[132px] overflow-y-auto whitespace-pre-wrap break-all px-3.5 py-3 pr-11 font-mono text-[11.5px] leading-5 text-ink">
-            {current.text}
-          </pre>
-          <span className="absolute right-1.5 top-1.5">
-            <CopyButton value={current.text} side="left" />
-          </span>
-        </div>
-        {hint && <p className="mt-1.5 text-[11px] leading-4 text-faint">{hint}</p>}
-        {!["desktop", "other", "codex"].includes(current.id) && (
-          <p className="mt-2 break-all text-[11px] leading-4 text-faint">
-            {t("mcp.connect.stdioNote")}{" "}
-            <code className="font-mono text-muted">{stdioCommand(status.executable, installed)}</code>
-          </p>
-        )}
-      </section>
+      <SettingGroup title={t("mcp.connect.title")} hint={t("mcp.connect.detail")} keywords="claude codex cursor gemini setup 接入">
+        <SettingBlock label={t("mcp.connect.title")}>
+          <div role="tablist" aria-label={t("mcp.connect.title")} className="flex flex-wrap gap-1.5">
+            {commands.map((command) => (
+              <button
+                key={command.id}
+                type="button"
+                role="tab"
+                aria-selected={command.id === agent}
+                onClick={() => setAgent(command.id)}
+                className={cx(
+                  "h-7 rounded-full px-3 text-[12px] font-medium transition-colors duration-100",
+                  command.id === agent ? "bg-invert text-invert-ink" : "bg-sunken text-muted hover:bg-active hover:text-ink",
+                )}
+              >
+                {command.label}
+              </button>
+            ))}
+          </div>
+          <div className="relative mt-2.5 rounded-lg bg-sunken">
+            <pre className="max-h-[132px] overflow-y-auto whitespace-pre-wrap break-all px-3.5 py-3 pr-11 font-mono text-[11.5px] leading-5 text-ink">
+              {current.text}
+            </pre>
+            <span className="absolute right-1.5 top-1.5">
+              <CopyButton value={current.text} side="left" />
+            </span>
+          </div>
+          {hint && <p className="mt-2 text-[11.5px] leading-4 text-muted">{hint}</p>}
+          {!["desktop", "other", "codex"].includes(current.id) && (
+            <p className="mt-2 break-all text-[11.5px] leading-4 text-muted">
+              {t("mcp.connect.stdioNote")}{" "}
+              <code className="font-mono text-ink">{stdioCommand(status.executable, installed)}</code>
+            </p>
+          )}
+        </SettingBlock>
+      </SettingGroup>
 
-      <section className="flex items-center justify-between gap-4">
-        <div className="min-w-0">
-          <h3 className="text-[13px] font-semibold text-ink">{t("mcp.token.title")}</h3>
-          <p className="mt-0.5 text-[11.5px] leading-4 text-faint">{t("mcp.token.detail")}</p>
-        </div>
-        <button
-          type="button"
-          disabled={busy || !status.server.token}
-          onClick={() => {
-            setBusy(true);
-            useMcp
-              .getState()
-              .rotateToken()
-              .then(() => toast(t("mcp.token.rotated")))
-              .catch(report)
-              .finally(() => setBusy(false));
-          }}
-          className="h-8 shrink-0 rounded-lg border border-line bg-hover px-3 text-[12px] font-medium text-ink transition-colors duration-100 hover:bg-active disabled:opacity-60"
+      <SettingGroup title={t("settings.agents.advanced")} keywords="token cli command line 令牌 命令行">
+        <SettingRow label={t("mcp.token.title")} hint={t("mcp.token.detail")}>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={busy || !status.server.token}
+            onClick={() => {
+              setBusy(true);
+              useMcp
+                .getState()
+                .rotateToken()
+                .then(() => toast(t("mcp.token.rotated")))
+                .catch(report)
+                .finally(() => setBusy(false));
+            }}
+          >
+            {t("mcp.token.rotate")}
+          </Button>
+        </SettingRow>
+        <SettingRow
+          label={t("mcp.cli.title")}
+          hint={
+            <span className="break-words">
+              {installed ? t("mcp.cli.installedAt", { path: status.installedAt ?? "" }) : t("mcp.cli.detail")}
+            </span>
+          }
         >
-          {t("mcp.token.rotate")}
-        </button>
-      </section>
-
-      <section className="flex items-center justify-between gap-4">
-        <div className="min-w-0">
-          <h3 className="text-[13px] font-semibold text-ink">{t("mcp.cli.title")}</h3>
-          <p className="mt-0.5 break-words text-[11.5px] leading-4 text-faint">
-            {installed ? t("mcp.cli.installedAt", { path: status.installedAt ?? "" }) : t("mcp.cli.detail")}
-          </p>
-        </div>
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => void toggleCli()}
-          className="h-8 shrink-0 rounded-lg border border-line bg-hover px-3 text-[12px] font-medium text-ink transition-colors duration-100 hover:bg-active disabled:opacity-60"
-        >
-          {installed ? t("mcp.cli.remove") : t("mcp.cli.install")}
-        </button>
-      </section>
+          <Button variant="outline" size="sm" disabled={busy} onClick={() => void toggleCli()}>
+            {installed ? t("mcp.cli.remove") : t("mcp.cli.install")}
+          </Button>
+        </SettingRow>
+      </SettingGroup>
     </div>
   );
 }

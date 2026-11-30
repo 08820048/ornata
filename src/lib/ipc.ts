@@ -251,4 +251,6 @@ export const ipc = {
 
   settingsSnapshot: () => call<SettingsSnapshot>("get_settings"),
   openSettingsWindow: () => call<void>("open_settings_window"),
+  /** From the settings window: open a dialog in the main window. */
+  showInMain: (what: "import" | "whatsNew") => call<void>("show_in_main", { what }),
 };

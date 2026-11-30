@@ -63,7 +63,7 @@ export const BASICS: DocSection[] = [
             miniature of how the note begins. Click a folder to step into it, use the path at the top to step back
             out, and click a note to open it.
           </Li>
-          <Li>Change which vault is open in Settings → General.</Li>
+          <Li>Change which vault is open in Settings → Vault.</Li>
         </Ul>
       </>
     ),
@@ -194,7 +194,7 @@ export const BASICS: DocSection[] = [
         </Ul>
         <H3>Text size and line width</H3>
         <P>
-          Settings → Editor has three choices for the note page: text size (14, 15, 16 or 18), line width (narrow,
+          Settings → Appearance has three choices for the note page: text size (14, 15, 16 or 18), line width (narrow,
           medium or wide — how far the text may spread in a large window) and line height (1.6, 1.8 or 2.0). They
           change how notes look on screen only; the files and exported PDFs are not affected.
         </P>

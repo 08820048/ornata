@@ -75,7 +75,7 @@ pub async fn open_settings_window(app: AppHandle) -> AppResult<()> {
         tauri::WebviewUrl::App("index.html".into()),
     )
     .title("Settings")
-    .inner_size(860.0, 600.0)
+    .inner_size(920.0, 660.0)
     .min_inner_size(640.0, 460.0)
     .resizable(true)
     .center();
@@ -106,4 +106,20 @@ mod tests {
         );
         assert_eq!(vault_name(Path::new("/")).as_deref(), None);
     }
+}
+
+/// From the settings window: bring the main window forward and open one of
+/// its dialogs there (`import`, `whatsNew`). Only these names are passed on.
+#[tauri::command]
+pub fn show_in_main(app: AppHandle, what: String) -> AppResult<()> {
+    use tauri::Emitter;
+    if !matches!(what.as_str(), "import" | "whatsNew") {
+        return Err(AppError::InvalidInput(format!("unknown dialog: {what}")));
+    }
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.unminimize();
+        let _ = window.show();
+        let _ = window.set_focus();
+    }
+    app.emit_to("main", "ornata-show", what).map_err(|e| AppError::Other(e.to_string()))
 }

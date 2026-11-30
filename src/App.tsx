@@ -29,7 +29,7 @@ import { TagsDialog } from "@/components/tasks/TagsDialog";
 import { UnusedAssetsDialog } from "@/components/assets/UnusedAssetsDialog";
 import { ImportDialog } from "@/components/import/ImportDialog";
 import { WhatsNewDialog } from "@/components/whatsNew/WhatsNewDialog";
-import { takeWhatsNew } from "@/lib/whatsNew";
+import { releaseNotes, takeWhatsNew } from "@/lib/whatsNew";
 import packageInfo from "../package.json";
 
 const AppShell = lazy(() =>
@@ -122,6 +122,23 @@ export default function App() {
       stopLinks?.();
     };
   }, [status, root]);
+
+  // The settings window asks for a dialog that lives here (import, what's new).
+  useEffect(() => {
+    let stop: (() => void) | undefined;
+    let cancelled = false;
+    listen<string>("ornata-show", ({ payload }) => {
+      const ui = useUi.getState();
+      if (payload === "import" && useVault.getState().status === "ready") ui.setImportOpen(true);
+      if (payload === "whatsNew") ui.setWhatsNew(releaseNotes(packageInfo.version));
+    })
+      .then((un) => (cancelled ? un() : (stop = un)))
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+      stop?.();
+    };
+  }, []);
 
   // Rich-text copy round-trips through the print window (which owns the
   // rendered HTML); the main window holds clipboard focus, so the write

@@ -24,7 +24,7 @@ Drag notes and folders to reorganize them. They are real folders on disk. Right-
 
 ## Focus mode
 
-**⌘⇧F** hides everything except the page. The line you're writing stays in the middle of the window and the rest fades back; you can turn that off in Settings → Editor.
+**⌘⇧F** hides everything except the page. The line you're writing stays in the middle of the window; you can turn that off in Settings → Editor. **⌘⇧P** fades everything but the paragraph you're writing, in or out of focus mode.
 
 ## History
 

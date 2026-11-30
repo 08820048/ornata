@@ -181,6 +181,7 @@ pub fn run() {
             commands::set_language,
             settings_window::get_settings,
             settings_window::open_settings_window,
+            settings_window::show_in_main,
         ])
         .setup(|app| {
             #[cfg(windows)]

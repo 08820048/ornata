@@ -1,22 +1,27 @@
 import {
+  IconArrowUpRight,
   IconDeviceDesktop,
+  IconFileImport,
   IconFolderOpen,
   IconLanguage,
   IconMoon,
   IconSun,
 } from "@tabler/icons-react";
+import { openUrl } from "@tauri-apps/plugin-opener";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import type { MessageKey } from "@/lib/i18n";
 import { ipc } from "@/lib/ipc";
-import { broadcastSettings } from "@/lib/settingsSync";
+import { broadcastSettings, type SettingsPatch } from "@/lib/settingsSync";
 import type { Language, Theme } from "@/lib/types";
 import { DARK_PALETTES, LIGHT_PALETTES } from "@/lib/palettes";
+import { UPDATES_URL } from "@/lib/whatsNew";
 import { PalettePicker } from "@/components/settings/PalettePicker";
 import { Button } from "@/components/ui/Button";
 import {
   Kbd,
   Segmented,
+  SettingBlock,
   SettingGroup,
   SettingRow,
   Toggle,
@@ -26,6 +31,7 @@ import { ImageUploadSettings } from "@/components/settings/ImageUploadSettings";
 import { PdfExportSettings } from "@/components/settings/PdfExportSettings";
 import { TypographySettings } from "@/components/settings/TypographySettings";
 import { UpdateControl } from "@/components/settings/UpdateControl";
+import { McpPanel } from "@/components/mcp/McpPanel";
 import { SHORTCUTS } from "@/lib/shortcuts";
 import { keyLabel } from "@/lib/utils";
 import { useLocale, useT } from "@/stores/locale";
@@ -42,6 +48,11 @@ const LANGUAGES: Array<{ value: Language; label: MessageKey }> = [
   { value: "zh-CN", label: "settings.language.zhCN" },
 ];
 
+const SITE = "https://ornata.app";
+const REPO = "https://github.com/08820048/ornata";
+
+/** Pages of the settings window (SettingsWindow.tsx lists them). */
+
 export function GeneralSection() {
   const t = useT();
   const language = useLocale((s) => s.language);
@@ -49,7 +60,7 @@ export function GeneralSection() {
 
   return (
     <>
-      <SettingGroup title={t("settings.language")}>
+      <SettingGroup title={t("settings.language")} keywords="language 语言">
         <SettingRow label={t("settings.language.app")}>
           <Segmented
             id="settings-language"
@@ -65,47 +76,16 @@ export function GeneralSection() {
           />
         </SettingRow>
       </SettingGroup>
-      <VaultSection />
-      <SettingGroup title={t("settings.backup")}>
-        <BackupSettings />
-      </SettingGroup>
-      <SettingGroup title={t("settings.privacy")}>
-        <UsageStatsRow />
+      <SettingGroup title={t("settings.privacy")} keywords="privacy telemetry statistics 隐私 统计 遥测">
+        <ConfigToggle
+          label={t("settings.usageStats")}
+          hint={t("settings.usageStatsDetail")}
+          load={ipc.getUsageStats}
+          save={ipc.setUsageStats}
+          fallback
+        />
       </SettingGroup>
     </>
-  );
-}
-
-/** Read by every process from config.json (`usage.rs`), so saving is enough. */
-function UsageStatsRow() {
-  const t = useT();
-  const [enabled, setEnabled] = useState(true);
-
-  useEffect(() => {
-    let cancelled = false;
-    ipc
-      .getUsageStats()
-      .then((value) => {
-        if (!cancelled) setEnabled(value !== false);
-      })
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  const save = (next: boolean) => {
-    setEnabled(next);
-    ipc.setUsageStats(next).catch((err) => {
-      setEnabled(!next);
-      toast.error(err instanceof Error ? err.message : String(err));
-    });
-  };
-
-  return (
-    <SettingRow label={t("settings.usageStats")} hint={t("settings.usageStatsDetail")}>
-      <Toggle checked={enabled} onChange={save} label={t("settings.usageStats")} />
-    </SettingRow>
   );
 }
 
@@ -119,47 +99,43 @@ export function AppearanceSection() {
   const setDarkPalette = useVault((s) => s.setDarkPalette);
 
   return (
-    <SettingGroup
-      title={t("settings.appearance")}
-      hint={`${keyLabel("⌘⇧D")} ${t("settings.toCycle")}`}
-    >
-      <SettingRow label={t("settings.theme")}>
-        <Segmented
-          id="settings-theme"
-          value={theme}
-          ariaLabel={t("settings.theme")}
-          options={THEMES.map(({ value, label, icon }) => ({
-            value,
-            label: t(label),
-            icon,
-          }))}
-          onChange={(value) => void setTheme(value)}
-          className="w-[268px]"
-        />
-      </SettingRow>
-      <div>
-        <p className="text-[13px] text-ink">{t("settings.palette.light")}</p>
-        <div className="mt-2.5">
+    <>
+      <SettingGroup title={t("settings.theme")} keywords="theme dark light system 主题 深色 浅色 模式">
+        <SettingRow label={t("settings.theme.mode")} hint={`${keyLabel("⌘⇧D")} ${t("settings.toCycle")}`}>
+          <Segmented
+            id="settings-theme"
+            value={theme}
+            ariaLabel={t("settings.theme")}
+            options={THEMES.map(({ value, label, icon }) => ({ value, label: t(label), icon }))}
+            onChange={(value) => void setTheme(value)}
+            className="w-[268px]"
+          />
+        </SettingRow>
+      </SettingGroup>
+      <SettingGroup title={t("settings.palette.light")} keywords="palette colour color 配色 颜色">
+        <SettingBlock label={t("settings.palette.light")}>
           <PalettePicker
             value={lightPalette}
             palettes={LIGHT_PALETTES}
             onChange={(value) => void setLightPalette(value)}
             ariaLabel={t("settings.palette.light")}
           />
-        </div>
-      </div>
-      <div className="pt-1">
-        <p className="text-[13px] text-ink">{t("settings.palette.dark")}</p>
-        <div className="mt-2.5">
+        </SettingBlock>
+      </SettingGroup>
+      <SettingGroup title={t("settings.palette.dark")} keywords="palette colour color 配色 颜色">
+        <SettingBlock label={t("settings.palette.dark")}>
           <PalettePicker
             value={darkPalette}
             palettes={DARK_PALETTES}
             onChange={(value) => void setDarkPalette(value)}
             ariaLabel={t("settings.palette.dark")}
           />
-        </div>
-      </div>
-    </SettingGroup>
+        </SettingBlock>
+      </SettingGroup>
+      <SettingGroup title={t("settings.typography")} keywords="font size width line height 字号 行宽 行高 排版">
+        <TypographySettings />
+      </SettingGroup>
+    </>
   );
 }
 
@@ -172,186 +148,189 @@ export function EditorSection() {
 
   return (
     <>
-      <SettingGroup title={t("settings.editor")}>
-        <SettingRow
-          label={t("settings.cursorAnimation")}
-          hint={t("settings.cursorAnimationDetail")}
-        >
+      <SettingGroup title={t("settings.writing")} keywords="focus typewriter 专注 打字机 写作">
+        <ConfigToggle
+          label={t("settings.typewriter")}
+          hint={t("settings.typewriterDetail")}
+          load={ipc.getTypewriterScroll}
+          save={ipc.setTypewriterScroll}
+          patch={(typewriterScroll) => ({ typewriterScroll })}
+          fallback
+        />
+        <ConfigToggle
+          label={t("settings.paragraphFocus")}
+          hint={t("settings.paragraphFocusDetail")}
+          load={ipc.getParagraphFocus}
+          save={ipc.setParagraphFocus}
+          patch={(paragraphFocus) => ({ paragraphFocus })}
+          fallback={false}
+        />
+        <SettingRow label={t("settings.cursorAnimation")} hint={t("settings.cursorAnimationDetail")} keywords="caret 光标">
           <Toggle
             checked={cursorAnimation}
             onChange={(value) => void setCursorAnimation(value)}
             label={t("settings.cursorAnimation")}
           />
         </SettingRow>
-        <SettingRow
-          label={t("settings.outlineSound")}
-          hint={t("settings.outlineSoundDetail")}
-        >
+        <SettingRow label={t("settings.outlineSound")} hint={t("settings.outlineSoundDetail")} keywords="sound 音效">
           <Toggle
             checked={outlineSound}
             onChange={(value) => void setOutlineSound(value)}
             label={t("settings.outlineSound")}
           />
         </SettingRow>
-        <TypewriterRow />
-        <ParagraphFocusRow />
       </SettingGroup>
-      <SettingGroup title={t("settings.typography")}>
-        <TypographySettings />
+      <SettingGroup title={t("settings.imageUpload")} keywords="image upload picgo 图片 上传 图床">
+        <ImageUploadSettings />
       </SettingGroup>
-      <ImageSection />
     </>
   );
 }
 
-/** Loaded and saved here, like the typography rows: only the main window's
- *  editor uses it, and it hears about a change through the broadcast. */
-function TypewriterRow() {
+export function VaultSection() {
   const t = useT();
-  const [enabled, setEnabled] = useState(true);
-
-  useEffect(() => {
-    let cancelled = false;
-    ipc
-      .getTypewriterScroll()
-      .then((value) => {
-        if (!cancelled) setEnabled(value !== false);
-      })
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  const save = (next: boolean) => {
-    setEnabled(next);
-    broadcastSettings({ typewriterScroll: next });
-    ipc.setTypewriterScroll(next).catch((err) => {
-      setEnabled(!next);
-      broadcastSettings({ typewriterScroll: !next });
-      toast.error(err instanceof Error ? err.message : String(err));
-    });
-  };
+  const root = useVault((s) => s.root);
+  const chooseVault = useVault((s) => s.chooseVault);
+  const name = root ? root.split(/[\\/]/).filter(Boolean).pop() : null;
 
   return (
-    <SettingRow label={t("settings.typewriter")} hint={t("settings.typewriterDetail")}>
-      <Toggle checked={enabled} onChange={save} label={t("settings.typewriter")} />
-    </SettingRow>
-  );
-}
-
-/** Saved here and broadcast to the main window, like the typewriter row. */
-function ParagraphFocusRow() {
-  const t = useT();
-  const [enabled, setEnabled] = useState(false);
-
-  useEffect(() => {
-    let cancelled = false;
-    ipc
-      .getParagraphFocus()
-      .then((value) => {
-        if (!cancelled) setEnabled(value === true);
-      })
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  const save = (next: boolean) => {
-    setEnabled(next);
-    broadcastSettings({ paragraphFocus: next });
-    ipc.setParagraphFocus(next).catch((err) => {
-      setEnabled(!next);
-      broadcastSettings({ paragraphFocus: !next });
-      toast.error(err instanceof Error ? err.message : String(err));
-    });
-  };
-
-  return (
-    <SettingRow label={t("settings.paragraphFocus")} hint={t("settings.paragraphFocusDetail")}>
-      <Toggle checked={enabled} onChange={save} label={t("settings.paragraphFocus")} />
-    </SettingRow>
-  );
-}
-
-function ImageSection() {
-  const t = useT();
-  return (
-    <SettingGroup title={t("settings.imageUpload")}>
-      <ImageUploadSettings />
-    </SettingGroup>
+    <>
+      <SettingGroup title={t("settings.vault.location")} keywords="vault folder path 仓库 笔记库 文件夹 路径">
+        <SettingRow
+          label={name ?? t("settings.vaultNone")}
+          hint={root ? <span className="break-all font-mono text-[11.5px]">{root}</span> : undefined}
+          keywords={root}
+        >
+          <Button variant="outline" size="sm" onClick={() => void chooseVault()}>
+            <IconFolderOpen size={13.5} stroke={1.75} />
+            {t("settings.change")}
+          </Button>
+        </SettingRow>
+      </SettingGroup>
+      <SettingGroup title={t("settings.vault.import")} keywords="import obsidian logseq typora 导入">
+        <SettingRow label={t("palette.import")} hint={t("settings.vault.importDetail")}>
+          <Button variant="outline" size="sm" disabled={!root} onClick={() => void ipc.showInMain("import")}>
+            <IconFileImport size={13.5} stroke={1.75} />
+            {t("settings.vault.importRun")}
+          </Button>
+        </SettingRow>
+      </SettingGroup>
+      <SettingGroup title={t("settings.backup")} hint={t("settings.backup.detail")} keywords="backup zip icloud dropbox 备份">
+        <BackupSettings />
+      </SettingGroup>
+    </>
   );
 }
 
 export function ExportSection() {
   const t = useT();
   return (
-    <SettingGroup title={t("settings.pdf")}>
+    <SettingGroup title={t("settings.pdf")} keywords="pdf export paper margin a4 letter 导出 纸张 页边距">
       <PdfExportSettings />
     </SettingGroup>
   );
 }
 
-function VaultSection() {
-  const t = useT();
-  const root = useVault((s) => s.root);
-  const chooseVault = useVault((s) => s.chooseVault);
-
-  return (
-    <SettingGroup title={t("settings.vault")}>
-      <div className="flex items-center gap-2">
-        <p
-          className="min-w-0 flex-1 truncate rounded-lg border border-line-soft bg-panel px-3 py-2 font-mono text-[11.5px] text-muted"
-          title={root}
-        >
-          {root || t("settings.vaultNone")}
-        </p>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => void chooseVault()}
-          className="shrink-0"
-        >
-          <IconFolderOpen size={13.5} stroke={1.75} />
-          {t("settings.change")}
-        </Button>
-      </div>
-    </SettingGroup>
-  );
+export function AgentsSection() {
+  return <McpPanel />;
 }
 
 export function ShortcutsSection() {
   const t = useT();
   return (
-    <SettingGroup title={t("settings.shortcuts")}>
-      <div className="overflow-hidden rounded-xl border border-line-soft">
-        {Object.values(SHORTCUTS).map((shortcut, i) => (
-          <div
-            key={shortcut.label}
-            className={
-              "flex items-center justify-between px-3 py-2 text-[13px] text-muted" +
-              (i > 0 ? " border-t border-line-soft" : "")
-            }
-          >
-            <span>{t(shortcut.label)}</span>
-            <span className="flex items-center gap-1">
-              {shortcut.keys.map((key, j) => (
-                <Kbd key={j}>{key}</Kbd>
-              ))}
-            </span>
-          </div>
-        ))}
-      </div>
+    <SettingGroup title={t("settings.shortcuts")} keywords="keyboard keys 快捷键 按键">
+      {Object.values(SHORTCUTS).map((shortcut) => (
+        <SettingRow key={shortcut.label} label={t(shortcut.label)}>
+          <span className="flex items-center gap-1">
+            {shortcut.keys.map((key, j) => (
+              <Kbd key={j}>{key}</Kbd>
+            ))}
+          </span>
+        </SettingRow>
+      ))}
     </SettingGroup>
   );
 }
 
-export function UpdatesSection() {
+export function AboutSection() {
   const t = useT();
+  const language = useLocale((s) => s.language);
+  const link = (label: string, hint: string, url: string) => (
+    <SettingRow label={label} hint={hint}>
+      <Button variant="ghost" size="sm" onClick={() => void openUrl(url)}>
+        {t("settings.about.open")}
+        <IconArrowUpRight size={13} stroke={1.75} />
+      </Button>
+    </SettingRow>
+  );
+
   return (
-    <SettingGroup title={t("settings.updates")}>
-      <UpdateControl />
-    </SettingGroup>
+    <>
+      <SettingGroup title={t("settings.updates")} keywords="version update upgrade 版本 更新 升级">
+        <SettingBlock label={t("settings.updates")} keywords="version update upgrade 版本 更新 升级" className="p-0">
+          <UpdateControl />
+        </SettingBlock>
+      </SettingGroup>
+      <SettingGroup title={t("settings.about.more")} keywords="website github feedback changelog 官网 反馈 更新说明">
+        <SettingRow label={t("whatsNew.title")} hint={t("settings.about.whatsNewDetail")}>
+          <Button variant="ghost" size="sm" onClick={() => void ipc.showInMain("whatsNew")}>
+            {t("settings.about.show")}
+          </Button>
+        </SettingRow>
+        {link(t("settings.about.changelog"), t("settings.about.changelogDetail"), UPDATES_URL[language])}
+        {link(t("settings.about.website"), "ornata.app", SITE)}
+        {link(t("settings.about.feedback"), t("settings.about.feedbackDetail"), `${REPO}/discussions`)}
+      </SettingGroup>
+    </>
+  );
+}
+
+/**
+ * An on/off setting kept in config.json: loaded when shown, saved on change,
+ * and (with `patch`) broadcast so the main window follows at once.
+ */
+function ConfigToggle({
+  label,
+  hint,
+  load,
+  save,
+  patch,
+  fallback,
+}: {
+  label: string;
+  hint: string;
+  load: () => Promise<boolean>;
+  save: (enabled: boolean) => Promise<void>;
+  patch?: (enabled: boolean) => SettingsPatch;
+  fallback: boolean;
+}) {
+  const [enabled, setEnabled] = useState(fallback);
+
+  useEffect(() => {
+    let cancelled = false;
+    load()
+      .then((value) => {
+        if (!cancelled) setEnabled(typeof value === "boolean" ? value : fallback);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [load, fallback]);
+
+  const change = (next: boolean) => {
+    setEnabled(next);
+    if (patch) broadcastSettings(patch(next));
+    save(next).catch((err) => {
+      setEnabled(!next);
+      if (patch) broadcastSettings(patch(!next));
+      toast.error(err instanceof Error ? err.message : String(err));
+    });
+  };
+
+  return (
+    <SettingRow label={label} hint={hint}>
+      <Toggle checked={enabled} onChange={change} label={label} />
+    </SettingRow>
   );
 }

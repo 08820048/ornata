@@ -41,13 +41,13 @@ export function UpdateControl() {
                   });
 
   return (
-    <div className="mt-2 flex min-h-10 items-center justify-between gap-3">
-      <p
-        aria-live="polite"
-        className="min-w-0 flex-1 truncate text-[12.5px] text-muted"
-      >
-        {description}
-      </p>
+    <div className="flex min-h-[52px] items-center justify-between gap-6 px-4 py-3">
+      <div className="min-w-0">
+        <p className="text-[13px] leading-[18px] text-ink">Ornata {packageInfo.version}</p>
+        <p aria-live="polite" className="mt-0.5 truncate text-[12px] leading-[17px] text-muted">
+          {description}
+        </p>
+      </div>
 
       <div className="flex h-10 min-w-36 shrink-0 items-center justify-end">
         <AnimatePresence initial={false} mode="wait">

@@ -8,7 +8,7 @@ Pick a colour scheme for light mode and another for dark under Appearance; **⌘
 
 ## Typography
 
-Settings → Editor sets the text size, the line width and the line spacing of the page.
+Settings → Appearance sets the text size, the line width and the line spacing of the page.
 
 ## Export
 
@@ -16,7 +16,7 @@ Export a note as PDF, HTML or Markdown, or copy it as rich text, from the menu i
 
 ## Backups
 
-Settings → General → Backup saves a dated zip of the vault to a folder you choose, every day; put it in iCloud Drive or Dropbox and it's off this computer too. To restore, unzip it.
+Settings → Vault → Backup saves a dated zip of the vault to a folder you choose, every day; put it in iCloud Drive or Dropbox and it's off this computer too. To restore, unzip it.
 
 ## Your files
 

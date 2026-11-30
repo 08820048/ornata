@@ -6,6 +6,7 @@ import { ipc } from "@/lib/ipc";
 import type { BackupInfo } from "@/lib/types";
 import { useLocale, useT } from "@/stores/locale";
 import { toast } from "sonner";
+import { SettingBlock, SettingRow } from "@/components/settings/controls";
 
 function formatBytes(bytes: number) {
   if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
@@ -77,32 +78,36 @@ export function BackupSettings() {
       })
     : "";
 
+  const others = suggestions.filter((s) => s.path !== folder);
   return (
-    <div className="space-y-2.5">
-      <div className="flex items-center gap-2">
-        <p
-          className="min-w-0 flex-1 truncate rounded-lg border border-line-soft bg-panel px-3 py-2 font-mono text-[11.5px] text-muted"
-          title={folder ?? undefined}
-        >
-          {folder ?? t("settings.backup.none")}
-        </p>
+    <>
+      <SettingRow
+        label={t("settings.backup.folder")}
+        hint={
+          folder ? (
+            <span className="break-all font-mono text-[11.5px]">{folder}</span>
+          ) : (
+            t("settings.backup.none")
+          )
+        }
+        keywords={folder ?? undefined}
+      >
         <Button
           variant="outline"
           size="sm"
           disabled={busy}
           onClick={() => void adopt(() => ipc.chooseBackupFolder())}
-          className="shrink-0"
         >
           <IconFolderOpen size={13.5} stroke={1.75} />
           {t("settings.backup.choose")}
         </Button>
-      </div>
+      </SettingRow>
 
-      {suggestions.filter((s) => s.path !== folder).length > 0 && (
-        <div className="flex flex-wrap gap-1.5">
-          {suggestions
-            .filter((s) => s.path !== folder)
-            .map((s) => (
+      {others.length > 0 && (
+        <SettingBlock label={t("settings.backup.suggested")} keywords="icloud dropbox">
+          <p className="text-[12px] leading-[17px] text-muted">{t("settings.backup.suggested")}</p>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {others.map((s) => (
               <button
                 key={s.path}
                 type="button"
@@ -113,42 +118,39 @@ export function BackupSettings() {
                 {t("settings.backup.use", { name: s.label })}
               </button>
             ))}
-        </div>
+          </div>
+        </SettingBlock>
       )}
 
       {folder && (
-        <>
-          <p
-            className={
-              last && !last.ok
-                ? "text-[12px] leading-4 text-danger"
-                : "text-[12px] leading-4 text-faint"
-            }
+        <SettingRow
+          label={t("settings.backup.status")}
+          hint={
+            <span className={last && !last.ok ? "text-danger" : undefined}>
+              {!last
+                ? t("settings.backup.never")
+                : last.ok
+                  ? t("settings.backup.last", { when, size: formatBytes(last.size) })
+                  : t("settings.backup.failed", { error: last.detail })}
+            </span>
+          }
+        >
+          <Button variant="ghost" size="sm" onClick={() => void ipc.revealBackupFolder()}>
+            {t("settings.backup.show")}
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={busy}
+            onClick={() => void ipc.setBackupFolder(null).then(setInfo)}
           >
-            {!last
-              ? t("settings.backup.never")
-              : last.ok
-                ? t("settings.backup.last", { when, size: formatBytes(last.size) })
-                : t("settings.backup.failed", { error: last.detail })}
-          </p>
-          <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" disabled={busy} onClick={() => void backUp()}>
-              {busy ? t("settings.backup.running") : t("settings.backup.now")}
-            </Button>
-            <Button variant="ghost" size="sm" onClick={() => void ipc.revealBackupFolder()}>
-              {t("settings.backup.show")}
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              disabled={busy}
-              onClick={() => void ipc.setBackupFolder(null).then(setInfo)}
-            >
-              {t("settings.backup.off")}
-            </Button>
-          </div>
-        </>
+            {t("settings.backup.off")}
+          </Button>
+          <Button variant="outline" size="sm" disabled={busy} onClick={() => void backUp()}>
+            {busy ? t("settings.backup.running") : t("settings.backup.now")}
+          </Button>
+        </SettingRow>
       )}
-    </div>
+    </>
   );
 }
