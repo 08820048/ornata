@@ -176,9 +176,19 @@ export const WORKFLOW_ZH: DocSection[] = [
         </P>
         <Pre>{`ornata search "roadmap"
 ornata read projects/roadmap.md
+ornata outline projects/roadmap.md     # 先看标题，再读其中一节：
+ornata section projects/roadmap.md Next
 ornata tasks
 echo "ship it" | ornata journal add     # 追加到今天的笔记
 ornata help`}</Pre>
+        <H3>让智能体安全地改笔记</H3>
+        <P>
+          智能体读笔记时会拿到它的版本号，写入时带回去；如果这期间笔记被改过（比如你正在里面打字），写入会被拒绝，智能体要重新读一遍，而不是覆盖你的修改。长笔记可以一节一节地读和改，写入也可以先试运行，只返回改动的差异。
+        </P>
+        <P>
+          对支持 skill 的智能体（Claude Code、Codex 等），Ornata 的 skill 会教它这些习惯：先读后写、少改多加、大改动先给你看、改完说清楚改了什么：
+        </P>
+        <Pre>{`npx skills add 08820048/ornata`}</Pre>
       </>
     ),
   },

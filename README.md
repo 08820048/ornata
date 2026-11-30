@@ -80,6 +80,12 @@ echo "ship it" | ornata journal add     # append to today's note
 ornata help
 ```
 
+**Agent skill.** For agents that use skills (Claude Code, Codex, …), [`skills/ornata`](skills/ornata/SKILL.md) teaches them to reach for these tools when you ask about your notes, and how to work in someone's vault: read first, pass the `rev` back, add rather than rewrite, dry-run big changes, say what changed.
+
+```bash
+npx skills add 08820048/ornata
+```
+
 Code lives in `src-tauri/src/cli/`: `tools.rs` is the shared tool set, `mcp.rs` the protocol, `http.rs` the local server, `commands.rs` the CLI.
 
 ---

@@ -234,9 +234,23 @@ export const WORKFLOW: DocSection[] = [
         </P>
         <Pre>{`ornata search "roadmap"
 ornata read projects/roadmap.md
+ornata outline projects/roadmap.md     # headings, then one section:
+ornata section projects/roadmap.md Next
 ornata tasks
 echo "ship it" | ornata journal add     # append to today's note
 ornata help`}</Pre>
+        <H3>Working on your notes safely</H3>
+        <P>
+          A read hands the agent the note&apos;s revision, and a write that passes it back is refused if the note changed
+          in the meantime — say, while you were typing in it — so the agent reads it again instead of overwriting you.
+          Long notes can be read and edited one section at a time, and a write can be tried as a dry run that only
+          returns the diff.
+        </P>
+        <P>
+          For agents that use skills (Claude Code, Codex and others), the Ornata skill teaches these habits — read first,
+          add rather than rewrite, show big changes before making them, say what changed:
+        </P>
+        <Pre>{`npx skills add 08820048/ornata`}</Pre>
       </>
     ),
   },
