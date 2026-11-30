@@ -32,9 +32,12 @@ pub struct AppConfig {
     pub outline_sound: bool,
     #[serde(default = "default_cursor_animation")]
     pub cursor_animation: bool,
-    /// In focus mode, keep the caret's line centred and dim the other blocks.
+    /// In focus mode, keep the caret's line centred.
     #[serde(default = "default_typewriter_scroll")]
     pub typewriter_scroll: bool,
+    /// Dim every block but the one being written (⌘⇧P), in or out of focus mode.
+    #[serde(default)]
+    pub paragraph_focus: bool,
     #[serde(default)]
     pub image_upload: ImageUpload,
     /// Text size, line width and line height of the note page.
@@ -248,6 +251,7 @@ impl Default for AppConfig {
             outline_sound: default_outline_sound(),
             cursor_animation: default_cursor_animation(),
             typewriter_scroll: default_typewriter_scroll(),
+            paragraph_focus: false,
             image_upload: ImageUpload::default(),
             typography: Typography::default(),
             pdf: PdfSettings::default(),
@@ -390,6 +394,7 @@ mod tests {
         assert!(config.cursor_animation);
         assert!(config.typewriter_scroll);
         assert!(config.usage_stats, "usage counts are on unless switched off");
+        assert!(!config.paragraph_focus);
         let off: AppConfig = serde_json::from_str(r#"{"typewriterScroll":false}"#).unwrap();
         assert!(!off.typewriter_scroll);
         assert!(serde_json::to_string(&config).unwrap().contains("cursorAnimation"));

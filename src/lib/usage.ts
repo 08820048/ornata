@@ -18,7 +18,9 @@ export type UsageEvent =
   | "export_pdf"
   | "export_html"
   | "export_copy"
-  | "import";
+  | "import"
+  | "paragraph_focus"
+  | "zoom";
 
 export function track(event: UsageEvent): void {
   void ipc.recordUsage(event).catch(() => undefined);

@@ -203,6 +203,8 @@ export const ipc = {
   getUsageStats: () => call<boolean>("get_usage_stats"),
   setUsageStats: (enabled: boolean) => call<void>("set_usage_stats", { enabled }),
   recordUsage: (event: string) => call<void>("record_usage", { event }),
+  getParagraphFocus: () => call<boolean>("get_paragraph_focus"),
+  setParagraphFocus: (enabled: boolean) => call<void>("set_paragraph_focus", { enabled }),
   getTypewriterScroll: () => call<boolean>("get_typewriter_scroll"),
   setTypewriterScroll: (enabled: boolean) =>
     call<void>("set_typewriter_scroll", { enabled }),

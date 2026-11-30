@@ -9,6 +9,7 @@ import { applyPalettes, applyTheme, cachedPalettes, cachedTheme } from "@/lib/th
 import { currentWindowKind } from "@/lib/settingsSync";
 import { ipc } from "@/lib/ipc";
 import { applyTypography, cachedTypography, normalizeTypography } from "@/lib/typography";
+import { applyZoom, cachedZoom } from "@/lib/zoom";
 import { useUi } from "@/stores/ui";
 import "./styles.css";
 
@@ -42,7 +43,13 @@ if (windowKind !== "print") {
     .getTypewriterScroll()
     .then((typewriterScroll) => useUi.setState({ typewriterScroll: typewriterScroll !== false }))
     .catch(() => undefined);
+  void ipc
+    .getParagraphFocus()
+    .then((paragraphFocus) => useUi.setState({ paragraphFocus: paragraphFocus === true }))
+    .catch(() => undefined);
 }
+// ⌘= / ⌘− scale the note's text in the main window only.
+if (windowKind === "main") applyZoom(cachedZoom());
 
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <React.StrictMode>

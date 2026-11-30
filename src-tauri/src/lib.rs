@@ -153,6 +153,8 @@ pub fn run() {
             commands::get_usage_stats,
             commands::set_usage_stats,
             commands::record_usage,
+            commands::get_paragraph_focus,
+            commands::set_paragraph_focus,
             commands::get_typewriter_scroll,
             commands::set_typewriter_scroll,
             commands::get_typography,

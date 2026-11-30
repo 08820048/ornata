@@ -68,6 +68,7 @@ pub fn settings(config: &AppConfig) -> BTreeMap<String, String> {
         ("lineWidth".into(), label(config.typography.line_width)),
         ("lineHeight".into(), label(config.typography.line_height)),
         ("typewriter".into(), on(config.typewriter_scroll)),
+        ("paragraphFocus".into(), on(config.paragraph_focus)),
         ("cursorAnimation".into(), on(config.cursor_animation)),
         ("outlineSound".into(), on(config.outline_sound)),
         ("imageUpload".into(), label(config.image_upload.mode)),

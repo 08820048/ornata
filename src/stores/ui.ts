@@ -1,6 +1,8 @@
 import { create } from "zustand";
 import type { Release } from "@/lib/whatsNew";
 import { track } from "@/lib/usage";
+import { ipc } from "@/lib/ipc";
+import { broadcastSettings } from "@/lib/settingsSync";
 
 type SaveState = "idle" | "saving" | "error";
 
@@ -34,6 +36,9 @@ interface UiState {
   /** Settings › Editor: focus mode also centres the caret's line and dims
    *  the other blocks. Loaded from the config at launch (`main.tsx`). */
   typewriterScroll: boolean;
+  /** Dim every block but the one being written (`config.paragraphFocus`). */
+  paragraphFocus: boolean;
+  toggleParagraphFocus: () => void;
   markdownSource: boolean;
   saveState: SaveState;
   /** Status-bar slot the active note portals its cursor / history / word info into. */
@@ -72,6 +77,14 @@ export const useUi = create<UiState>((set, get) => ({
   shortcutBarHidden: readShortcutBarHidden(),
   focusMode: false,
   typewriterScroll: true,
+  paragraphFocus: false,
+  toggleParagraphFocus: () => {
+    const next = !get().paragraphFocus;
+    if (next) track("paragraph_focus");
+    set({ paragraphFocus: next });
+    broadcastSettings({ paragraphFocus: next });
+    void ipc.setParagraphFocus(next).catch(() => set({ paragraphFocus: !next }));
+  },
   markdownSource: false,
   saveState: "idle",
   setMcpOpen: (mcpOpen) => set({ mcpOpen }),

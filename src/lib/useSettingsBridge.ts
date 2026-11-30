@@ -34,6 +34,9 @@ export function useSettingsBridge() {
       if (patch.typewriterScroll !== undefined) {
         useUi.setState({ typewriterScroll: patch.typewriterScroll });
       }
+      if (patch.paragraphFocus !== undefined) {
+        useUi.setState({ paragraphFocus: patch.paragraphFocus });
+      }
       if (patch.imageUpload) vault.applyRemoteImageUpload(patch.imageUpload);
       if (patch.vault) vault.adoptVaultSnapshot(patch.vault);
     })

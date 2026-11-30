@@ -7,6 +7,8 @@ import { Welcome } from "@/components/welcome/Welcome";
 import { initSessionSync, restoreSession } from "@/lib/session";
 import { useSettingsBridge } from "@/lib/useSettingsBridge";
 import { ipc } from "@/lib/ipc";
+import { track } from "@/lib/usage";
+import { applyZoom, currentZoom, stepZoom } from "@/lib/zoom";
 import { tabOfView } from "@/lib/noteRef";
 import { toastExported } from "@/lib/exportToast";
 import type { ExternalNote } from "@/lib/types";
@@ -223,6 +225,17 @@ export default function App() {
         event.preventDefault();
         ui.toggleFocusMode();
         if (useUi.getState().focusMode) toast(translate("focus.entered"));
+      } else if (event.shiftKey && event.key.toLowerCase() === "p") {
+        event.preventDefault();
+        ui.toggleParagraphFocus();
+        toast(translate(useUi.getState().paragraphFocus ? "paragraphFocus.on" : "paragraphFocus.off"));
+      } else if (["=", "+", "-", "_", "0"].includes(event.key) && !event.altKey) {
+        event.preventDefault();
+        const direction = event.key === "0" ? 0 : event.key === "-" || event.key === "_" ? -1 : 1;
+        const next = stepZoom(currentZoom(), direction);
+        if (next !== currentZoom()) track("zoom");
+        applyZoom(next);
+        toast(translate("zoom.level", { percent: Math.round(next * 100) }), { id: "note-zoom" });
       } else if (event.shiftKey && event.key.toLowerCase() === "d") {
         event.preventDefault();
         vault.cycleTheme();

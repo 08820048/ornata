@@ -655,6 +655,18 @@ pub fn record_usage(event: String) {
 }
 
 #[tauri::command]
+pub fn get_paragraph_focus(app: AppHandle) -> bool {
+    config::load(&app).paragraph_focus
+}
+
+#[tauri::command]
+pub fn set_paragraph_focus(app: AppHandle, enabled: bool) -> AppResult<()> {
+    let mut cfg = config::load(&app);
+    cfg.paragraph_focus = enabled;
+    config::save(&app, &cfg)
+}
+
+#[tauri::command]
 pub fn get_typewriter_scroll(app: AppHandle) -> bool {
     config::load(&app).typewriter_scroll
 }

@@ -76,6 +76,7 @@ export const NoteEditor = memo(function NoteEditor({
   const markdownSource = useUi((s) => s.markdownSource);
   const focusMode = useUi((s) => s.focusMode);
   const typewriter = useUi((s) => s.focusMode && s.typewriterScroll) && !markdownSource && active;
+  const paragraphFocus = useUi((s) => s.paragraphFocus) && !markdownSource && active;
   const cursorAnimation = useVault((s) => s.cursorAnimation);
   const language = useLocale((s) => s.language);
   const t = useT();
@@ -178,8 +179,8 @@ export const NoteEditor = memo(function NoteEditor({
 
   useEffect(() => {
     if (!editor || editor.isDestroyed) return;
-    setTypewriter(editor.view, typewriter);
-  }, [editor, typewriter]);
+    setTypewriter(editor.view, { center: typewriter, dim: paragraphFocus });
+  }, [editor, typewriter, paragraphFocus]);
 
   const saveTemplateOpen = useUi((s) => s.saveTemplateOpen);
   const cursor = useCursorPosition(editor, active && !markdownSource);
@@ -259,6 +260,7 @@ export const NoteEditor = memo(function NoteEditor({
       ref={scrollRef}
       className="page-scroll relative"
       data-typewriter={typewriter || undefined}
+      data-paragraph-focus={paragraphFocus || undefined}
       onScroll={(event) => {
         content.savedScroll.current = event.currentTarget.scrollTop;
         updateActiveOutline();

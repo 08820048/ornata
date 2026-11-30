@@ -3,23 +3,33 @@ import { Plugin, PluginKey, type EditorState } from "@tiptap/pm/state";
 import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
 
 /**
- * Typewriter scrolling, for focus mode: the line being written stays at the
- * middle of the pane and every other block is dimmed.
+ * Two writing aids that can be on together or apart, switched from React
+ * with `setTypewriter` (focus mode and the settings live outside the editor):
  *
- * The plugin's state is just "on or off", switched from React with
- * `setTypewriter` (focus mode and the setting live outside the editor). In a
- * split only the focused pane is on; the others stay fully readable. The
- * block under the caret gets `tw-current` (and its list item
- * `tw-current-item`); the dimming itself is CSS on everything without it.
+ * - `center` — typewriter scrolling, in focus mode: the line being written
+ *   stays at the middle of the pane.
+ * - `dim` — paragraph focus (⌘⇧P): every block but the one being written is
+ *   dimmed. The block under the caret gets `tw-current` (and its list item
+ *   `tw-current-item`); the dimming itself is CSS on everything without it.
+ *
+ * In a split only the focused pane has them; the others stay fully readable.
  */
-export const typewriterKey = new PluginKey<boolean>("typewriter");
+export interface TypewriterState {
+  center: boolean;
+  dim: boolean;
+}
+
+const OFF: TypewriterState = { center: false, dim: false };
+
+export const typewriterKey = new PluginKey<TypewriterState>("typewriter");
 
 const LIST_ITEMS = new Set(["listItem", "taskItem"]);
 const SCROLL_MS = 140;
 
-export function setTypewriter(view: EditorView, on: boolean) {
-  if (typewriterKey.getState(view.state) === on) return;
-  view.dispatch(view.state.tr.setMeta(typewriterKey, on));
+export function setTypewriter(view: EditorView, next: TypewriterState) {
+  const now = typewriterKey.getState(view.state) ?? OFF;
+  if (now.center === next.center && now.dim === next.dim) return;
+  view.dispatch(view.state.tr.setMeta(typewriterKey, next));
 }
 
 export interface CurrentBlocks {
@@ -73,9 +83,9 @@ class TypewriterView {
 
   update(view: EditorView, prev: EditorState) {
     this.view = view;
-    const on = typewriterKey.getState(view.state);
+    const on = typewriterKey.getState(view.state)?.center;
     if (!on) return;
-    const turnedOn = !typewriterKey.getState(prev);
+    const turnedOn = !typewriterKey.getState(prev)?.center;
     const moved = !prev.selection.eq(view.state.selection) || !prev.doc.eq(view.state.doc);
     // A click or a drag must not pull the text out from under the pointer:
     // only typing and keyboard movement re-centre.
@@ -116,18 +126,15 @@ export const Typewriter = Extension.create({
   addProseMirrorPlugins() {
     let typing = false;
     return [
-      new Plugin<boolean>({
+      new Plugin<TypewriterState>({
         key: typewriterKey,
         state: {
-          init: () => false,
-          apply: (tr, on) => {
-            const next = tr.getMeta(typewriterKey);
-            return typeof next === "boolean" ? next : on;
-          },
+          init: () => OFF,
+          apply: (tr, now) => (tr.getMeta(typewriterKey) as TypewriterState | undefined) ?? now,
         },
         props: {
           decorations: (state) =>
-            typewriterKey.getState(state) ? typewriterDecorations(state) : null,
+            typewriterKey.getState(state)?.dim ? typewriterDecorations(state) : null,
           handleDOMEvents: {
             keydown: () => {
               typing = true;

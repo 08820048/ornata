@@ -28,6 +28,8 @@ pub const FEATURES: &[&str] = &[
     "export_html",
     "export_copy",
     "import",
+    "paragraph_focus",
+    "zoom",
 ];
 
 /// `event` names: short, lower-case, no room for anything personal.

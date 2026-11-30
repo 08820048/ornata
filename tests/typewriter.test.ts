@@ -45,8 +45,8 @@ describe("typewriter scrolling", () => {
     const editor = open();
     caretIn(editor, "First paragraph.");
     expect(lit(editor, "tw-current")).toEqual([]);
-    typewriter.setTypewriter(editor.view, true);
-    typewriter.setTypewriter(editor.view, false);
+    typewriter.setTypewriter(editor.view, { center: true, dim: true });
+    typewriter.setTypewriter(editor.view, { center: false, dim: false });
     expect(lit(editor, "tw-current")).toEqual([]);
     expect((editor as never as { getMarkdown(): string }).getMarkdown().trim()).toBe(NOTE.trim());
     editor.destroy();
@@ -54,7 +54,7 @@ describe("typewriter scrolling", () => {
 
   test("marks the block under the caret and follows it", () => {
     const editor = open();
-    typewriter.setTypewriter(editor.view, true);
+    typewriter.setTypewriter(editor.view, { center: false, dim: true });
     caretIn(editor, "First paragraph.");
     expect(lit(editor, "tw-current")).toEqual(["First paragraph."]);
     caretIn(editor, "Last paragraph.");
@@ -63,9 +63,17 @@ describe("typewriter scrolling", () => {
     editor.destroy();
   });
 
+  test("centring alone marks nothing: dimming is paragraph focus's", () => {
+    const editor = open();
+    typewriter.setTypewriter(editor.view, { center: true, dim: false });
+    caretIn(editor, "First paragraph.");
+    expect(lit(editor, "tw-current")).toEqual([]);
+    editor.destroy();
+  });
+
   test("in a list the whole list is current and the innermost item is marked", () => {
     const editor = open();
-    typewriter.setTypewriter(editor.view, true);
+    typewriter.setTypewriter(editor.view, { center: false, dim: true });
     caretIn(editor, "nested");
     expect(editor.view.dom.querySelector(".tw-current")?.tagName).toBe("UL");
     expect(lit(editor, "tw-current-item")).toEqual(["nested"]);

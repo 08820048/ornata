@@ -194,6 +194,7 @@ export function EditorSection() {
           />
         </SettingRow>
         <TypewriterRow />
+        <ParagraphFocusRow />
       </SettingGroup>
       <SettingGroup title={t("settings.typography")}>
         <TypographySettings />
@@ -235,6 +236,41 @@ function TypewriterRow() {
   return (
     <SettingRow label={t("settings.typewriter")} hint={t("settings.typewriterDetail")}>
       <Toggle checked={enabled} onChange={save} label={t("settings.typewriter")} />
+    </SettingRow>
+  );
+}
+
+/** Saved here and broadcast to the main window, like the typewriter row. */
+function ParagraphFocusRow() {
+  const t = useT();
+  const [enabled, setEnabled] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    ipc
+      .getParagraphFocus()
+      .then((value) => {
+        if (!cancelled) setEnabled(value === true);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const save = (next: boolean) => {
+    setEnabled(next);
+    broadcastSettings({ paragraphFocus: next });
+    ipc.setParagraphFocus(next).catch((err) => {
+      setEnabled(!next);
+      broadcastSettings({ paragraphFocus: !next });
+      toast.error(err instanceof Error ? err.message : String(err));
+    });
+  };
+
+  return (
+    <SettingRow label={t("settings.paragraphFocus")} hint={t("settings.paragraphFocusDetail")}>
+      <Toggle checked={enabled} onChange={save} label={t("settings.paragraphFocus")} />
     </SettingRow>
   );
 }

@@ -2,6 +2,7 @@ import {
   IconCalendar,
   IconFilePlus,
   IconFileText,
+  IconBlur,
   IconFocus,
   IconFolderOpen,
   IconKeyboard,
@@ -244,6 +245,13 @@ export function CommandPalette() {
         shortcut: keyLabel("⌘⇧F"),
         icon: IconFocus,
         run: () => useUi.getState().toggleFocusMode(),
+      },
+      {
+        id: "toggle-paragraph-focus",
+        label: t("palette.paragraphFocus"),
+        shortcut: keyLabel("⌘⇧P"),
+        icon: IconBlur,
+        run: () => useUi.getState().toggleParagraphFocus(),
       },
       {
         id: "toggle-shortcut-bar",

@@ -36,6 +36,7 @@ export interface SettingsPatch {
   imageUpload?: ImageUpload;
   typography?: Typography;
   typewriterScroll?: boolean;
+  paragraphFocus?: boolean;
   /** Present when the active vault changed; carries the full snapshot. */
   vault?: VaultSnapshot;
 }

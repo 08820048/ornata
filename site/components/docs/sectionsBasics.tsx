@@ -183,8 +183,13 @@ export const BASICS: DocSection[] = [
           </Li>
           <Li>
             <Kbd>⌘⇧F</Kbd> is focus mode: the sidebar and the bars fade away until you point at them. While it
-            is on, the line you are writing stays in the middle of the window and the other paragraphs are dimmed
-            (typewriter scrolling; turn it off in Settings → Editor).
+            is on, the line you are writing stays in the middle of the window (typewriter scrolling; turn it off in
+            Settings → Editor).
+          </Li>
+          <Li>
+            <Kbd>⌘⇧P</Kbd> is paragraph focus: the paragraph you are writing stays clear and the rest fades, in or out
+            of focus mode. <Kbd>⌘=</Kbd> and <Kbd>⌘−</Kbd> make the note&apos;s text bigger or smaller without touching
+            the rest of the window; <Kbd>⌘0</Kbd> puts it back.
           </Li>
         </Ul>
         <H3>Text size and line width</H3>
