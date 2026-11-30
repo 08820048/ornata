@@ -21,7 +21,7 @@ export const LIGHT_PALETTES: ReadonlyArray<PaletteInfo<LightPalette>> = [
   {
     id: "default",
     label: "palette.default",
-    swatch: { bg: "#fcfcfd", panel: "#f9f9fa", ink: "#191919", accent: "#167a6e" },
+    swatch: { bg: "#ffffff", panel: "#f9f9fa", ink: "#191919", accent: "#167a6e" },
   },
   {
     id: "paper",

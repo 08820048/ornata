@@ -25,7 +25,7 @@ interface Theme {
 }
 
 const THEMES: Theme[] = [
-  { name: "Default", mode: "Light", bg: "#fcfcfd", panel: "#f9f9fa", bar: "#f7f7f8", ink: "#191919", muted: "#6e6e6a", faint: "#a3a39e", line: "#e3e3e0", accent: "#167a6e", caret: "#167a6e" },
+  { name: "Default", mode: "Light", bg: "#ffffff", panel: "#f9f9fa", bar: "#f7f7f8", ink: "#191919", muted: "#6e6e6a", faint: "#a3a39e", line: "#e3e3e0", accent: "#167a6e", caret: "#167a6e" },
   { name: "Paper", mode: "Light", bg: "#fefae9", panel: "#fdf5e5", bar: "#f9f0dc", ink: "#2f2d26", muted: "#6e6a58", faint: "#9a947b", line: "#e7dbb9", accent: "#4f7b5e", caret: "#7db7a4", block: true },
   { name: "Paper Textured", mode: "Light", bg: "#fefae9", panel: "#fdf5e5", bar: "#f9f0dc", ink: "#2f2d26", muted: "#6e6a58", faint: "#9a947b", line: "#e7dbb9", accent: "#4f7b5e", caret: "#7db7a4", block: true, grain: true },
   { name: "Default", mode: "Dark", bg: "#121417", panel: "#17191d", bar: "#1a1c20", ink: "#ebebe8", muted: "#8f8f8a", faint: "#64645f", line: "#292927", accent: "#4cc3b0", caret: "#4cc3b0" },

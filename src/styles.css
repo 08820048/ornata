@@ -102,7 +102,7 @@
 }
 
 :root {
-    --bg: #fcfcfd;
+    --bg: #ffffff;
     --panel: #f9f9fa;
     --sunken: #e9e9e6;
     --statusbar: #f7f7f8;
@@ -2201,4 +2201,15 @@ kbd,
 .library-glass-lit {
     stroke: var(--lib-lit);
     stroke-width: 1.5;
+}
+
+/* ---------- settings window search (components/settings/controls.tsx) ---------- */
+/* While searching, rows that don't match render nothing; a group or a page
+   left with no rows goes too, and the empty note shows when nothing is left. */
+.settings-group:not(:has([data-setting-row])),
+.settings-page:not(:has([data-setting-row])) {
+    display: none;
+}
+.settings-results:has([data-setting-row]) + .settings-empty {
+    display: none;
 }
