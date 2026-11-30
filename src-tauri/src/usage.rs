@@ -27,6 +27,7 @@ pub const FEATURES: &[&str] = &[
     "export_pdf",
     "export_html",
     "export_copy",
+    "import",
 ];
 
 /// `event` names: short, lower-case, no room for anything personal.

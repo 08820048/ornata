@@ -15,6 +15,7 @@ mod guide;
 mod history;
 mod link_rewrite;
 mod image_source;
+mod import;
 mod legacy;
 mod line_diff;
 mod mentions;
@@ -146,6 +147,9 @@ pub fn run() {
             commands::set_image_upload,
             commands::get_pdf_settings,
             commands::set_pdf_settings,
+            commands::import_sources,
+            commands::import_library,
+            commands::choose_import_folder,
             commands::get_usage_stats,
             commands::set_usage_stats,
             commands::record_usage,

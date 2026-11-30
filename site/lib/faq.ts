@@ -23,7 +23,7 @@ export const FAQS_EN: Faq[] = [
   },
   {
     q: "Does it work with Obsidian?",
-    a: "Yes. Ornata uses the same plain-Markdown vault with real folders, and preserves frontmatter from other tools. Point Ornata and Obsidian at the same folder and both just work.",
+    a: "Yes. Ornata uses the same plain-Markdown vault with real folders, and preserves frontmatter from other tools. Point Ornata and Obsidian at the same folder and both just work. To move your notes over instead, ⌘K → “Import from another app…” copies an Obsidian vault (or a Logseq graph, iA Writer or any Markdown folder) into a new folder, with wiki links, embeds and images converted; the original vault is not changed.",
   },
   {
     q: "Is there a graph view?",
@@ -101,7 +101,7 @@ export const FAQS_ZH: Faq[] = [
   },
   {
     q: "能和 Obsidian 一起用吗？",
-    a: "可以。Ornata 使用同样的纯 Markdown 笔记库和真实文件夹，并保留其他工具写入的 frontmatter。让 Ornata 和 Obsidian 指向同一个文件夹，两边都能正常工作。",
+    a: "可以。Ornata 使用同样的纯 Markdown 笔记库和真实文件夹，并保留其他工具写入的 frontmatter。让 Ornata 和 Obsidian 指向同一个文件夹，两边都能正常工作。如果想把笔记搬过来，⌘K →「从其他应用导入…」会把 Obsidian 笔记库（或 Logseq、iA Writer、任何 Markdown 文件夹）复制到一个新文件夹，wiki 链接、嵌入和图片一并转换，原来的库不会改动。",
   },
   {
     q: "有图谱视图吗？",

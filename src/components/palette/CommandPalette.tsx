@@ -7,6 +7,7 @@ import {
   IconKeyboard,
   IconLayoutSidebarRight,
   IconListCheck,
+  IconFileImport,
   IconPhotoOff,
   IconPlug,
   IconSearch,
@@ -172,6 +173,12 @@ export function CommandPalette() {
         label: t("whatsNew.title"),
         icon: IconSparkles,
         run: () => useUi.getState().setWhatsNew(releaseNotes(packageInfo.version)),
+      },
+      {
+        id: "import",
+        label: t("palette.import"),
+        icon: IconFileImport,
+        run: () => useUi.getState().setImportOpen(true),
       },
       {
         id: "cleanup-assets",

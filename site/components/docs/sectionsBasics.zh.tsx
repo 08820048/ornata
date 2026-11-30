@@ -13,7 +13,9 @@ export const BASICS_ZH: DocSection[] = [
       <>
         <P>
           Ornata 支持 macOS 12 或更高版本（Apple 芯片）和 64 位 Windows 10 或更高版本。在 Windows 上，文档里的 ⌘ 对应 Ctrl，⌥ 对应 Alt。从首页下载并打开应用。第一次启动时，选择 <B>创建新仓库</B>{" "}
-          为笔记新建一个文件夹，或选择 <B>打开现有仓库</B> 使用你已有的 Markdown 文件夹 —— 包括 Obsidian 的。
+          为笔记新建一个文件夹，或选择 <B>打开现有仓库</B> 使用你已有的 Markdown 文件夹 —— 包括 Obsidian 的。想把其他应用的笔记复制进来，按{" "}
+          <Kbd>⌘K</Kbd> 选 <B>从其他应用导入…</B>：它会列出这台电脑上的 Obsidian 笔记库、Logseq 图谱和 iA Writer 文件夹，也可以选任何 Markdown
+          文件夹，连同链接和图片复制到一个新文件夹，原来的文件不会改动。
         </P>
         <P>
           按 <Kbd>⌘N</Kbd> 新建笔记，输入标题，开始写。停下输入片刻后会自动保存，没有保存按钮。

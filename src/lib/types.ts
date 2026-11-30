@@ -245,6 +245,27 @@ export type View =
   | { type: "projects" }
   | { type: "library" };
 
+/** Where an import comes from (`import::SourceKind`). */
+export type ImportKind = "obsidian" | "logseq" | "iaWriter" | "markdown";
+
+/** Another app's library found on this computer. */
+export interface ImportSource {
+  kind: ImportKind;
+  name: string;
+  path: string;
+  notes: number;
+}
+
+export interface ImportReport {
+  /** The new folder, relative to notes/. */
+  folder: string;
+  notes: number;
+  images: number;
+  files: number;
+  /** Links whose target was not among the imported notes; left as written. */
+  unresolved: number;
+}
+
 /** What external agents (the `ornata` command line / MCP server) may do. */
 export type CliAccess = "off" | "readOnly" | "readWrite" | "full";
 

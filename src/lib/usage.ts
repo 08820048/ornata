@@ -17,7 +17,8 @@ export type UsageEvent =
   | "note_history"
   | "export_pdf"
   | "export_html"
-  | "export_copy";
+  | "export_copy"
+  | "import";
 
 export function track(event: UsageEvent): void {
   void ipc.recordUsage(event).catch(() => undefined);

@@ -11,7 +11,10 @@ export const BASICS: DocSection[] = [
           Ornata runs on macOS 12 or later (Apple Silicon) and on 64-bit Windows 10 or later. On Windows, read ⌘ as Ctrl and ⌥ as Alt in these docs. Download the app from the home page and open it. The
           first time, choose <strong className="font-medium text-foreground">Create new vault</strong> to make a new
           folder for your notes, or <strong className="font-medium text-foreground">Open existing</strong> to use a folder
-          of Markdown files you already have — including one from Obsidian.
+          of Markdown files you already have — including one from Obsidian. To copy notes in from another app instead,
+          press <Kbd>⌘K</Kbd> and choose <strong className="font-medium text-foreground">Import from another app…</strong>:
+          it lists the Obsidian vaults, Logseq graphs and iA Writer folder on your computer, or takes any folder of Markdown
+          files, and copies it into a new folder with its links and images. The original is not changed.
         </P>
         <P>
           Press <Kbd>⌘N</Kbd> for a new note, type its title, and start writing. Everything saves on its own a moment

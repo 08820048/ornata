@@ -24,6 +24,7 @@ import { IssuePicker } from "@/components/projects/IssuePicker";
 import { TasksDialog } from "@/components/tasks/TasksDialog";
 import { TagsDialog } from "@/components/tasks/TagsDialog";
 import { UnusedAssetsDialog } from "@/components/assets/UnusedAssetsDialog";
+import { ImportDialog } from "@/components/import/ImportDialog";
 import { WhatsNewDialog } from "@/components/whatsNew/WhatsNewDialog";
 import { takeWhatsNew } from "@/lib/whatsNew";
 import packageInfo from "../package.json";
@@ -272,6 +273,7 @@ export default function App() {
         {status === "ready" && <McpDialog />}
       {status === "ready" && <TagsDialog />}
       {status === "ready" && <UnusedAssetsDialog />}
+      {status === "ready" && <ImportDialog />}
       {status === "ready" && <WhatsNewDialog />}
       </Suspense>
       <AppToaster />

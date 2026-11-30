@@ -798,3 +798,30 @@ pub fn set_language(app: AppHandle, language: Language) -> AppResult<()> {
     cfg.language = language;
     config::save(&app, &cfg)
 }
+
+/// Libraries of other notes apps found on this computer (import dialog).
+#[tauri::command]
+pub async fn import_sources(state: State<'_, AppState>) -> AppResult<Vec<crate::import::sources::Source>> {
+    let root = state.root()?;
+    off_main(move || Ok(crate::import::sources::detect(&root))).await
+}
+
+/// Copy another app's library into a new folder of the vault.
+#[tauri::command]
+pub async fn import_library(
+    state: State<'_, AppState>,
+    path: String,
+    kind: crate::import::SourceKind,
+) -> AppResult<crate::import::ImportReport> {
+    let root = state.root()?;
+    off_main(move || crate::import::import(&root, std::path::Path::new(&path), kind)).await
+}
+
+/// Pick a folder of Markdown files to import (Typora, iA Writer elsewhere, …).
+#[tauri::command]
+pub async fn choose_import_folder(app: AppHandle) -> AppResult<Option<String>> {
+    let picked = tauri::async_runtime::spawn_blocking(move || app.dialog().file().blocking_pick_folder())
+        .await
+        .map_err(|e| AppError::Other(e.to_string()))?;
+    Ok(picked.and_then(|p| p.into_path().ok()).map(|p| p.display().to_string()))
+}

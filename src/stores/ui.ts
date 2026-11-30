@@ -25,6 +25,7 @@ interface UiState {
   tagsOpen: boolean;
   saveTemplateOpen: boolean;
   unusedAssetsOpen: boolean;
+  importOpen: boolean;
   /** Release notes shown by the "What's new" dialog; null = closed. */
   whatsNew: Release[] | null;
   sidebarHidden: boolean;
@@ -45,6 +46,7 @@ interface UiState {
   setTagsOpen: (open: boolean) => void;
   setSaveTemplateOpen: (open: boolean) => void;
   setUnusedAssetsOpen: (open: boolean) => void;
+  setImportOpen: (open: boolean) => void;
   setWhatsNew: (releases: Release[] | null) => void;
   toggleSidebar: () => void;
   toggleShortcutBar: () => void;
@@ -64,6 +66,7 @@ export const useUi = create<UiState>((set, get) => ({
   tagsOpen: false,
   saveTemplateOpen: false,
   unusedAssetsOpen: false,
+  importOpen: false,
   whatsNew: null,
   sidebarHidden: false,
   shortcutBarHidden: readShortcutBarHidden(),
@@ -81,6 +84,7 @@ export const useUi = create<UiState>((set, get) => ({
   setTagsOpen: (tagsOpen) => set({ tagsOpen }),
   setSaveTemplateOpen: (saveTemplateOpen) => set({ saveTemplateOpen }),
   setUnusedAssetsOpen: (unusedAssetsOpen) => set({ unusedAssetsOpen }),
+  setImportOpen: (importOpen) => set({ importOpen }),
   setWhatsNew: (whatsNew) => set({ whatsNew }),
   toggleSidebar: () => set({ sidebarHidden: !get().sidebarHidden }),
   toggleShortcutBar: () => {

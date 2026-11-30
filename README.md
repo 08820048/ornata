@@ -32,6 +32,7 @@ The same installers, with checksums, are attached to each version on [GitHub Rel
 - **Instant search** — title + content, ranked, in milliseconds
 - **Quiet UI, your theme** — light, dark, or follow the system, with a colour scheme for each (Default, Paper, Paper Textured; Default, Basalt Bedrock, Tokyo Techno, Early Ember, Neon Noir), switchable from the status bar; one accent per theme for links, checked tasks, and the caret
 - **Portable vault** — plain files, no IDs, no frontmatter, no lock-in
+- **Import from another app** — ⌘K → "Import from another app…" finds your Obsidian vaults, Logseq graphs and iA Writer folder (or any folder of Markdown, e.g. Typora's) and copies them into a new folder, with `[[wiki]]` links, embeds and images converted; the originals are not changed
 - **Split view** — up to four notes side by side, each with its own header; drag the dividers to resize
 - **Projects and a board** — mark a folder as a project and the tasks in its notes become issues, on a list or a board; statuses, priority and dates live on the task line, and agents can claim and finish issues
 - **Works with any AI agent** — an MCP server and a command line, with access you set per vault (see below)
@@ -54,7 +55,7 @@ Notes are addressed by path, never by ID. Deletes go to the OS trash. Edit notes
 
 ## Command line & MCP
 
-Ornata can be driven by any AI agent that speaks [MCP](https://modelcontextprotocol.io) (Claude Code, Codex, Gemini CLI, Cursor, VS Code, Claude Desktop, …) and from a terminal. The tools are the same either way: list, read, and search notes, backlinks, open tasks, daily notes; and, if you allow it, create, update, append, tick tasks, rename, move, and delete.
+Ornata can be driven by any AI agent that speaks [MCP](https://modelcontextprotocol.io) (Claude Code, Codex, Gemini CLI, Cursor, VS Code, Claude Desktop, …) and from a terminal. The tools are the same either way: list, read, and search notes, a note's outline and one section of it, backlinks, open tasks, daily notes; and, if you allow it, create, update, append, edit one section, tick tasks, rename, move, and delete. A read returns the note's `rev`; a write that passes it back is refused if the note changed in the meantime (you may be typing in it), and `dryRun` returns the diff a write would make without making it.
 
 **Connect an agent.** Click the plug in the status bar (or ⌘K → "MCP settings"), press **Connect**, and copy the line for your agent. It carries the access token the server requires, for example:
 
