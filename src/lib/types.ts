@@ -245,6 +245,13 @@ export type View =
   | { type: "projects" }
   | { type: "library" };
 
+/** An `ornata://` link, checked by `deep_link.rs`. */
+export type OpenLink =
+  | { kind: "note"; rel: string; text: string | null }
+  | { kind: "folder"; rel: string }
+  | { kind: "search"; query: string }
+  | { kind: "invalid"; reason: string };
+
 /** Where an import comes from (`import::SourceKind`). */
 export type ImportKind = "obsidian" | "logseq" | "iaWriter" | "markdown";
 

@@ -30,6 +30,7 @@ Ornata is built on the principle that notes should outlive the app: plain Markdo
 - Pricing: free
 - Account: not required
 - AI: Ornata has no built-in model or cloud service; bring your own agent through MCP or the command line
+- Links: ornata://open?note=<path>&line=<n> (or &heading=, or ?folder=) and ornata://search?q= navigate the app from other apps; agents use open_in_app / ornata open to show what they changed
 - Compatibility: works on the same plain-Markdown vault as Obsidian; preserves external frontmatter; imports Obsidian vaults, Logseq graphs, iA Writer and any Markdown folder (⌘K → Import from another app…), converting wiki links, embeds and images, without changing the originals
 - Linking: backlinks and unlinked mentions per note; a link graph tab (folder regions, search, link direction) and a local graph under each note
 - Workspace: open tabs, plus split view — up to four notes side by side, each pane with its own header, draggable dividers, ⌘1–⌘4 to jump between panes; focus mode with typewriter scrolling (the current line stays centred); paragraph focus (⌘⇧P, the other paragraphs fade); ⌘= / ⌘− scale the note's text alone; text size, line width and line height presets (Settings → Editor); back/forward through visited notes; headings fold; @ inserts a link to a daily note

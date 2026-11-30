@@ -46,6 +46,9 @@ interface UiState {
   setStatusInfoEl: (el: HTMLElement | null) => void;
   setMcpOpen: (open: boolean) => void;
   setPaletteOpen: (open: boolean) => void;
+  /** Text the palette starts with the next time it opens (an `ornata://search` link). */
+  paletteQuery: string;
+  openPaletteWith: (query: string) => void;
   openPaletteAside: () => void;
   setTasksOpen: (open: boolean) => void;
   setTagsOpen: (open: boolean) => void;
@@ -65,6 +68,8 @@ export const useUi = create<UiState>((set, get) => ({
   statusInfoEl: null,
   setStatusInfoEl: (statusInfoEl) => set({ statusInfoEl }),
   paletteOpen: false,
+  paletteQuery: "",
+  openPaletteWith: (paletteQuery) => set({ paletteQuery, paletteOpen: true, paletteAside: false }),
   paletteAside: false,
   mcpOpen: false,
   tasksOpen: false,

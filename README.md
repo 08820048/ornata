@@ -80,6 +80,8 @@ echo "ship it" | ornata journal add     # append to today's note
 ornata help
 ```
 
+**Links into Ornata.** `ornata://open?note=projects/app.md&line=12` opens a note at a line (or `&heading=Goals`), `ornata://open?folder=projects` shows a folder in the library, `ornata://search?q=roadmap` opens the palette with that search — for Raycast, Alfred, a browser bookmark or another app. They only navigate; nothing is written. Agents get the same through `open_in_app` / `ornata open <path> --line N`, to show you what they changed.
+
 **Agent skill.** For agents that use skills (Claude Code, Codex, …), [`skills/ornata`](skills/ornata/SKILL.md) teaches them to reach for these tools when you ask about your notes, and how to work in someone's vault: read first, pass the `rev` back, add rather than rewrite, dry-run big changes, say what changed.
 
 ```bash

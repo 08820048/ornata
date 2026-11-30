@@ -37,6 +37,7 @@ release/
 !TRADEMARKS.md
 !.github/**
 !src-tauri/guide/**
+!skills/**/SKILL.md
 
 # Secrets and keys (never commit these!)
 *.key

@@ -7,6 +7,7 @@ mod backup_commands;
 mod backlinks;
 mod cli;
 mod commands;
+mod deep_link;
 mod config;
 mod error;
 mod external_notes;
@@ -64,11 +65,13 @@ pub fn run() {
         open_external(app, launch_paths(args));
     }));
     let app = builder
+        .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(AppState::default())
+        .manage(deep_link::PendingLinks::default())
         .manage(watcher::SelfWrites::default())
         .manage(backup_commands::BackupGuard::default())
         .manage(cli::app_api::McpServer::default())
@@ -147,6 +150,7 @@ pub fn run() {
             commands::set_image_upload,
             commands::get_pdf_settings,
             commands::set_pdf_settings,
+            deep_link::take_open_links,
             commands::import_sources,
             commands::import_library,
             commands::choose_import_folder,
@@ -184,6 +188,7 @@ pub fn run() {
             // The MCP server comes back up if it was left on.
             cli::app_api::autostart(app.handle());
             usage_report::start(app.handle().clone());
+            deep_link::setup(app);
             Ok(())
         })
         .on_window_event(|window, event| {
@@ -231,5 +236,6 @@ fn open_external(app: &tauri::AppHandle, paths: Vec<std::path::PathBuf>) {
 
 #[cfg(windows)]
 fn launch_paths(args: impl IntoIterator<Item = String>) -> Vec<std::path::PathBuf> {
-    args.into_iter().skip(1).map(std::path::PathBuf::from).collect()
+    // `ornata://` links come through the deep-link plugin instead.
+    args.into_iter().skip(1).filter(|a| !a.starts_with("ornata:")).map(std::path::PathBuf::from).collect()
 }

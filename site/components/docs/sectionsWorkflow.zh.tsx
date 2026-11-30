@@ -181,6 +181,18 @@ ornata section projects/roadmap.md Next
 ornata tasks
 echo "ship it" | ornata journal add     # 追加到今天的笔记
 ornata help`}</Pre>
+        <H3>链接到 Ornata</H3>
+        <P>
+          其他应用（Raycast、Alfred、浏览器书签）可以用 <Code>ornata://</Code> 链接把你带到笔记库里的某个位置。这些链接只负责跳转，不会写入任何东西。
+        </P>
+        <Pre>{`ornata://open?note=projects/roadmap.md&line=12     # 打开笔记，定位到某一行
+ornata://open?note=projects/roadmap.md&heading=Next # 或定位到某个标题
+ornata://open?folder=projects                       # 在笔记库页签里打开文件夹
+ornata://search?q=roadmap                           # 打开命令面板并搜索`}</Pre>
+        <P>
+          智能体也用它把改过的地方展示给你：MCP 里的 <Code>open_in_app</Code>，或命令行{" "}
+          <Code>ornata open projects/roadmap.md --line 11</Code>。
+        </P>
         <H3>让智能体安全地改笔记</H3>
         <P>
           智能体读笔记时会拿到它的版本号，写入时带回去；如果这期间笔记被改过（比如你正在里面打字），写入会被拒绝，智能体要重新读一遍，而不是覆盖你的修改。长笔记可以一节一节地读和改，写入也可以先试运行，只返回改动的差异。

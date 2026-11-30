@@ -12,6 +12,7 @@ import type {
   ImportKind,
   ImportReport,
   ImportSource,
+  OpenLink,
   McpInstallOutcome,
   McpStatus,
   Mention,
@@ -196,6 +197,7 @@ export const ipc = {
   getImageUpload: () => call<ImageUpload>("get_image_upload"),
   getPdfSettings: () => call<PdfSettings>("get_pdf_settings"),
   setPdfSettings: (pdf: PdfSettings) => call<void>("set_pdf_settings", { pdf }),
+  takeOpenLinks: () => call<OpenLink[]>("take_open_links"),
   importSources: () => call<ImportSource[]>("import_sources"),
   importLibrary: (path: string, kind: ImportKind) =>
     call<ImportReport>("import_library", { path, kind }),

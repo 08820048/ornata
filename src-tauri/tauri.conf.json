@@ -96,6 +96,11 @@
     }
   },
   "plugins": {
+    "deep-link": {
+      "desktop": {
+        "schemes": ["ornata"]
+      }
+    },
     "updater": {
       "endpoints": [
         "https://download.ornata.app/products/ornata-markd/channels/stable/latest.json?v={{current_version}}&t={{target}}-{{arch}}"

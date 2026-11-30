@@ -77,7 +77,8 @@ export function CommandPalette() {
 
   useEffect(() => {
     if (open) {
-      setQuery("");
+      setQuery(useUi.getState().paletteQuery);
+      useUi.setState({ paletteQuery: "" });
       setHits([]);
       setSelected(0);
       requestAnimationFrame(() => inputRef.current?.focus());

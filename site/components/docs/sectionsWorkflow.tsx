@@ -239,6 +239,19 @@ ornata section projects/roadmap.md Next
 ornata tasks
 echo "ship it" | ornata journal add     # append to today's note
 ornata help`}</Pre>
+        <H3>Links into Ornata</H3>
+        <P>
+          Other apps — Raycast, Alfred, a browser bookmark — can send you to a place in the vault with an{" "}
+          <Code>ornata://</Code> link. They only navigate; nothing is written.
+        </P>
+        <Pre>{`ornata://open?note=projects/roadmap.md&line=12     # a note, at a line
+ornata://open?note=projects/roadmap.md&heading=Next # or at a heading
+ornata://open?folder=projects                       # a folder in the library
+ornata://search?q=roadmap                           # the palette, with a search`}</Pre>
+        <P>
+          Agents use the same to show you what they changed: <Code>open_in_app</Code> over MCP, or{" "}
+          <Code>ornata open projects/roadmap.md --line 11</Code>.
+        </P>
         <H3>Working on your notes safely</H3>
         <P>
           A read hands the agent the note&apos;s revision, and a write that passes it back is refused if the note changed

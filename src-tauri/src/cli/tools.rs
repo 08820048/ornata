@@ -83,6 +83,8 @@ pub fn tools() -> Vec<Tool> {
         tool("read_note", "Read a note's full Markdown, including any frontmatter, and its rev. Pass the rev back as expectedRev when you write, so you never overwrite a change you have not seen (the user may be editing the note).", Level::ReadOnly, object(json!({ "path": path }), &["path"])),
         tool("search_notes", "Search titles and content. Title matches rank first; titles also match from shorthand.", Level::ReadOnly,
             object(json!({ "query": { "type": "string" }, "limit": { "type": "integer", "description": "Default 20, max 100" } }), &["query"])),
+        tool("open_in_app", "Show the user a note in Ornata, scrolled to a line (zero-based, as get_outline and list_tasks give it). Use it after an edit so they can see it; it changes nothing.", Level::ReadOnly,
+            object(json!({ "path": path, "line": { "type": "integer" } }), &["path"])),
         tool("get_backlinks", "Notes that link to a note, with the linking lines.", Level::ReadOnly, object(json!({ "path": path }), &["path"])),
         tool("list_tasks", "Every open `- [ ]` task across the vault, with note path and line.", Level::ReadOnly, object(json!({}), &[])),
         tool("get_daily_note", "Read a day's note (journal/YYYY-MM-DD.md). Reports exists:false when there is none.", Level::ReadOnly, object(json!({ "date": date }), &[])),
@@ -209,6 +211,14 @@ pub fn call(root: &Path, level: Level, name: &str, args: &Value) -> AppResult<Va
             Ok(Value::Array(out))
         }
         "read_note" => bridge(root, level, "read", json!({ "path": arg(args, "path")? })),
+        "open_in_app" => {
+            let rel = arg(args, "path")?;
+            notes::read_note(root, rel)?;
+            let line = args.get("line").and_then(Value::as_u64).map(|n| n as usize + 1);
+            let url = crate::deep_link::note_url(rel, line);
+            crate::deep_link::launch(&url).map_err(|e| AppError::Other(format!("{e} — is Ornata installed?")))?;
+            Ok(json!({ "url": url }))
+        }
         "search_notes" => bridge(root, level, "search", args.clone()),
         "get_backlinks" => {
             let links: Vec<_> = backlinks::backlinks(root, arg(args, "path")?)?

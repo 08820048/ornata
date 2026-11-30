@@ -7,7 +7,7 @@ use super::{mcp, vault_path};
 
 const COMMANDS: &[&str] = &[
     "mcp", "vault", "list", "read", "search", "backlinks", "tasks", "daily", "journal", "create",
-    "append", "done", "outline", "section",
+    "append", "done", "outline", "section", "open",
 ];
 
 const HELP: &str = "\
@@ -23,6 +23,7 @@ COMMANDS
   read <path>                 Print a note's Markdown
   outline <path>              A note's headings, with their lines
   section <path> <heading…>   Print one section (the heading and what is under it)
+  open <path> [--line N]      Show a note in Ornata (N zero-based, as `tasks` prints)
   search <query…> [--limit N] Search titles and content
   backlinks <path>            Notes that link to a note
   tasks                       Every open task in the vault
@@ -160,6 +161,13 @@ pub fn execute(
         }
         "backlinks" => ("get_backlinks", json!({ "path": first()? })),
         "outline" => ("get_outline", json!({ "path": first()? })),
+        "open" => {
+            let mut args = json!({ "path": first()? });
+            if let Some(line) = parsed.flag("line") {
+                args["line"] = json!(line.parse::<u64>().map_err(|_| "--line must be a number")?);
+            }
+            ("open_in_app", args)
+        }
         "section" => ("read_section", json!({ "path": first()?, "heading": words[1..].join(" ") })),
         "tasks" => ("list_tasks", json!({})),
         "daily" => ("get_daily_note", with_date(json!({}))),
@@ -248,6 +256,9 @@ mod tests {
         let found = run_cmd(root, w, "search", &["plan"], "").unwrap();
         assert!(found.contains("Plan.md"));
         assert!(run_cmd(root, w, "outline", &["Plan.md"], "").unwrap().contains("\"title\": \"Plan\""));
+        let opened = run_cmd(root, Level::ReadOnly, "open", &["Plan.md", "--line", "1"], "").unwrap();
+        assert!(opened.contains("ornata://open?note=Plan.md&line=2"), "{opened}");
+        assert!(run_cmd(root, w, "open", &["Nope.md"], "").is_err());
         assert_eq!(run_cmd(root, w, "section", &["Plan.md", "plan"], "").unwrap(), "# Plan\n- [ ] ship\n- [ ] test");
     }
 

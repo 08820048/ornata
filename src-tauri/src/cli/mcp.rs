@@ -70,7 +70,7 @@ pub(super) fn handle(root: &Path, level: Level, client: &str, message: &Value) -
                     "Ornata notes vault. This connection is {}. Notes are Markdown files; paths are relative to the notes folder. \
                      These are the user's own notes and they may be editing them in Ornata while you work: read a note before you write it, \
                      prefer adding to rewriting, and pass the rev from read_note back as expectedRev. On a conflict the note changed since \
-                     you read it: read it again and redo the edit, never force it. Afterwards, tell the user which notes you changed.",
+                     you read it: read it again and redo the edit, never force it. Afterwards, tell the user which notes you changed (open_in_app shows one in Ornata).",
                     level.label()
                 ),
             }),

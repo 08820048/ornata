@@ -8,6 +8,7 @@ import { initSessionSync, restoreSession } from "@/lib/session";
 import { useSettingsBridge } from "@/lib/useSettingsBridge";
 import { ipc } from "@/lib/ipc";
 import { track } from "@/lib/usage";
+import { followPendingLinks } from "@/lib/openLink";
 import { applyZoom, currentZoom, stepZoom } from "@/lib/zoom";
 import { tabOfView } from "@/lib/noteRef";
 import { toastExported } from "@/lib/exportToast";
@@ -76,6 +77,7 @@ export default function App() {
     let cancelled = false;
     let restored = false;
     let stopListening: (() => void) | undefined;
+    let stopLinks: (() => void) | undefined;
     const queued: ExternalNote[] = [];
 
     void (async () => {
@@ -92,11 +94,16 @@ export default function App() {
             }
           },
         );
+        // ornata:// links wait in the backend until the session is restored.
+        stopLinks = await listen("ornata-open-link", () => {
+          if (restored) void followPendingLinks();
+        });
       } catch {
         // Session and queued Finder files can still restore without events.
       }
       if (cancelled) {
         stopListening?.();
+        stopLinks?.();
         return;
       }
       await restoreSession(root);
@@ -105,12 +112,14 @@ export default function App() {
       restored = true;
       if (!cancelled) {
         useVault.getState().openExternalNotes([...queued, ...opened]);
+        await followPendingLinks();
       }
     })();
 
     return () => {
       cancelled = true;
       stopListening?.();
+      stopLinks?.();
     };
   }, [status, root]);
 
