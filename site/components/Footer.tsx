@@ -38,7 +38,7 @@ export function Footer() {
         <div className="relative min-h-[500px] border-b border-night-line">
           <div className="relative overflow-hidden px-5 py-20 sm:px-10 lg:px-16 lg:py-24">
             <Image
-              src="/ornata-mark-2026.png"
+              src="/ornata-watermark.png"
               alt=""
               width={520}
               height={520}

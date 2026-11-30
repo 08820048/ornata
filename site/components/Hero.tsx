@@ -30,7 +30,7 @@ export function Hero() {
         <div className="border-b border-border">
           <div className="relative overflow-hidden px-5 py-14 sm:px-10 sm:py-20 lg:px-16 lg:py-24">
             <Image
-              src="/ornata-mark-2026.png"
+              src="/ornata-watermark.png"
               alt=""
               width={420}
               height={420}

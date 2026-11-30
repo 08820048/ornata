@@ -10,6 +10,47 @@ export type Release = {
 
 export const RELEASES: Release[] = [
   {
+    version: "0.14.0",
+    zh: {
+      summary: "从 Obsidian 等应用导入、段落聚焦和正文缩放、ornata:// 链接、更安全的 agent 编辑、新图标和新的设置界面。",
+      changes: [
+        "从其他应用导入（⌘K →「从其他应用导入…」）。Ornata 会找到这台电脑上的 Obsidian 笔记库、Logseq 图谱和 iA Writer 文件夹，也可以选任何 Markdown 文件夹（比如 Typora 的），复制到笔记库里的一个新文件夹：wiki 链接、嵌入和相对链接都换成普通链接，图片一起带过来。原来的文件不会改动。",
+        "段落聚焦（⌘⇧P）：正在写的一段保持清晰，其余变淡，专注模式内外都能用。命令面板和「设置 → 编辑器」里也能开关。",
+        "⌘= 和 ⌘− 只放大或缩小笔记正文，窗口其他部分不变；⌘0 恢复原始大小。",
+        "`ornata://` 链接可以从其他应用（Raycast、Alfred、书签）跳到笔记库里的某个位置：`ornata://open?note=projects/plan.md&line=12`、`&heading=…`、`?folder=…`，或 `ornata://search?q=…`。这些链接只负责跳转。",
+        "agent 改笔记更安全了：如果笔记在 agent 读过之后被改过（比如你正在里面打字），它的写入会被拒绝，要重新读一遍；长笔记可以一节一节地读和改；写入可以先试运行，只看改动的差异；`open_in_app` 会把 agent 改过的笔记打开给你看。命令行新增 `ornata outline`、`ornata section` 和 `ornata open`。",
+        "为 Claude Code、Codex 等支持 skill 的 agent 准备了 Ornata skill：`npx skills add 08820048/ornata`。",
+        "新建的笔记库会自带欢迎页、练习页、简短的使用指南和一个示例项目，语言跟随应用。",
+        "更新之后，Ornata 会显示自你上次运行的版本以来的更新说明。",
+        "匿名使用统计：应用每天发送一次各功能和 agent 工具用了几次、设置选了哪一项，不含笔记内容、标题和路径。可在「设置 → 通用」里关闭，或设置 `DO_NOT_TRACK=1`。",
+        "新的应用图标：白瓷上一个写出来的 O。安装窗口也换了新背景。",
+        "默认浅色主题的页面改为纯白。",
+        "设置界面改版：每页有标题，设置分组放在卡片里；新增「笔记库」页（位置、导入、备份），字号和行宽移到「外观」；搜索能直接找到某一项设置，而不只是某一页。",
+        "打字机滚动现在只负责把正在写的那一行保持在窗口中间；让其他段落变淡改由段落聚焦（⌘⇧P）负责，可以单独使用。",
+        "长笔记里打字更快：提示块、脚注、任务时间、失效链接标记和标题折叠箭头不再在每次按键时重算整篇笔记。",
+      ],
+    },
+    date: "November 30, 2026",
+    dateTime: "2026-11-30",
+    summary: "Import from Obsidian and other apps, paragraph focus and text zoom, ornata:// links, safer agent edits, a new icon and a new Settings layout.",
+    changes: [
+      "Import from another app (⌘K → Import from another app…). Ornata finds the Obsidian vaults, Logseq graphs and iA Writer folder on your computer, or takes any folder of Markdown files (Typora's, for one), and copies it into a new folder of your vault: wiki links, embeds and relative links become ordinary links, and images come along. The original is not changed.",
+      "Paragraph focus (⌘⇧P): the paragraph you are writing stays clear and the rest fades, in or out of focus mode. Also in the command palette and Settings → Editor.",
+      "⌘= and ⌘− make the note's text bigger or smaller without touching the rest of the window; ⌘0 puts it back.",
+      "`ornata://` links take you to a place in your vault from other apps (Raycast, Alfred, a bookmark): `ornata://open?note=projects/plan.md&line=12`, `&heading=…`, `?folder=…`, or `ornata://search?q=…`. They only navigate.",
+      "Agents work more safely in your notes: a write that would overwrite a change the agent has not seen (you typing in the note, say) is refused and the agent reads the note again; long notes can be read and edited one section at a time; a write can be tried as a dry run that only shows the diff; and `open_in_app` shows you the note an agent changed. The command line gains `ornata outline`, `ornata section` and `ornata open`.",
+      "An agent skill for Claude Code, Codex and other agents that use skills: `npx skills add 08820048/ornata`.",
+      "A new vault starts with a welcome page, a playground, short guides and an example project, in the app's language.",
+      "After an update, Ornata shows what is new in the versions since the one you last ran.",
+      "Anonymous usage statistics: once a day the app sends how often features and agent tools were used and which settings are chosen. Never note text, titles or paths. Turn it off in Settings → General, or with `DO_NOT_TRACK=1`.",
+      "A new app icon: a written O on white porcelain. The installer window has a new background too.",
+      "The default light theme's page is pure white.",
+      "Settings are laid out in cards under a title per page, with a new Vault page (location, import, backup); text size and line width moved to Appearance, and search finds single settings, not just pages.",
+      "Typewriter scrolling now only keeps the line you are writing in the middle; dimming the other paragraphs is paragraph focus (⌘⇧P), which works on its own.",
+      "Typing in long notes is faster: callouts, footnotes, task times, broken-link marks and heading arrows no longer recompute the whole note on every keystroke.",
+    ],
+  },
+  {
     version: "0.13.1",
     zh: {
       summary: "Ornata 开源了（MIT），Windows 版恢复更新，并修复了 Windows 上的设置窗口、标题栏和图标。",

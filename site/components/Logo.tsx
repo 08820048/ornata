@@ -15,7 +15,7 @@ export function LogoMark({
       height={size}
       priority={priority}
       aria-hidden="true"
-      className="shrink-0 rounded-full"
+      className="shrink-0"
     />
   );
 }

@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- Ornata, "porcelain": a written O — an outer ellipse minus an inner one
+       turned against it, so the stroke swells and thins like ink from a
+       broad-nib pen — in ink on a white porcelain ground, lit from above with a
+       soft shadow under the letter. One colour and white.
+       Full-bleed square; macOS rounds it, scripts/round-icon.mjs rounds the
+       Windows copy. Regenerate everything with `bun run icon:generate`. -->
+  <defs>
+    <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#ecece9"/>
+    </linearGradient>
+    <linearGradient id="ink" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2e2e2e"/>
+      <stop offset="1" stop-color="#0c0c0c"/>
+    </linearGradient>
+    <mask id="letter">
+      <rect width="1024" height="1024" fill="#000"/>
+      <ellipse cx="512" cy="516" rx="248" ry="292" fill="#fff"/>
+      <ellipse cx="512" cy="516" rx="168" ry="256" transform="rotate(-16 512 516)" fill="#000"/>
+    </mask>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="16"/>
+      <feOffset dy="14"/>
+      <feComponentTransfer><feFuncA type="linear" slope="0.16"/></feComponentTransfer>
+      <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#ground)"/>
+  <g filter="url(#shadow)">
+    <rect width="1024" height="1024" fill="url(#ink)" mask="url(#letter)"/>
+  </g>
+</svg>

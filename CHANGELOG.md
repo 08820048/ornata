@@ -2,6 +2,28 @@
 
 All notable changes to Ornata are documented in this file.
 
+## [0.14.0] - 2026-11-30
+
+### Added
+
+- Import from another app (⌘K → Import from another app…). Ornata finds the Obsidian vaults, Logseq graphs and iA Writer folder on your computer, or takes any folder of Markdown files (Typora's, for one), and copies it into a new folder of your vault: wiki links, embeds and relative links become ordinary links, and images come along. The original is not changed.
+- Paragraph focus (⌘⇧P): the paragraph you are writing stays clear and the rest fades, in or out of focus mode. Also in the command palette and Settings → Editor.
+- ⌘= and ⌘− make the note's text bigger or smaller without touching the rest of the window; ⌘0 puts it back.
+- `ornata://` links take you to a place in your vault from other apps (Raycast, Alfred, a bookmark): `ornata://open?note=projects/plan.md&line=12`, `&heading=…`, `?folder=…`, or `ornata://search?q=…`. They only navigate.
+- Agents work more safely in your notes: a write that would overwrite a change the agent has not seen (you typing in the note, say) is refused and the agent reads the note again; long notes can be read and edited one section at a time; a write can be tried as a dry run that only shows the diff; and `open_in_app` shows you the note an agent changed. The command line gains `ornata outline`, `ornata section` and `ornata open`.
+- An agent skill for Claude Code, Codex and other agents that use skills: `npx skills add 08820048/ornata`.
+- A new vault starts with a welcome page, a playground, short guides and an example project, in the app's language.
+- After an update, Ornata shows what is new in the versions since the one you last ran.
+- Anonymous usage statistics: once a day the app sends how often features and agent tools were used and which settings are chosen. Never note text, titles or paths. Turn it off in Settings → General, or with `DO_NOT_TRACK=1`.
+
+### Changed
+
+- A new app icon: a written O on white porcelain. The installer window has a new background too.
+- The default light theme's page is pure white.
+- Settings are laid out in cards under a title per page, with a new Vault page (location, import, backup); text size and line width moved to Appearance, and search finds single settings, not just pages.
+- Typewriter scrolling now only keeps the line you are writing in the middle; dimming the other paragraphs is paragraph focus (⌘⇧P), which works on its own.
+- Typing in long notes is faster: callouts, footnotes, task times, broken-link marks and heading arrows no longer recompute the whole note on every keystroke.
+
 ## [0.13.1] - 2026-11-17
 
 ### Added

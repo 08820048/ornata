@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- The written O alone on a transparent ground: the site's large watermarks. -->
+  <defs>
+    <mask id="letter">
+      <rect width="1024" height="1024" fill="#000"/>
+      <ellipse cx="512" cy="516" rx="248" ry="292" fill="#fff"/>
+      <ellipse cx="512" cy="516" rx="168" ry="256" transform="rotate(-16 512 516)" fill="#000"/>
+    </mask>
+  </defs>
+  <rect width="1024" height="1024" fill="#191919" mask="url(#letter)"/>
+</svg>
