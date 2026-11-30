@@ -2,6 +2,7 @@ import { Extension } from "@tiptap/core";
 import type { Node as PmNode } from "@tiptap/pm/model";
 import { Plugin, PluginKey, type EditorState } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
+import { fullDecorations, patchDecorations } from "./incremental";
 import { t } from "@/stores/locale";
 
 /** The five looks a callout can have (GitHub's alert types). */
@@ -122,13 +123,13 @@ function labelElement(kind: CalloutKind, label: string) {
   return span;
 }
 
-export const calloutKey = new PluginKey("callout");
+export const calloutKey = new PluginKey<DecorationSet>("callout");
 
-/** Decorations that dress `> [!type]` quotes as callouts. */
-export function calloutDecorations(state: EditorState): DecorationSet {
+/** The callouts' decorations between `from` and `to`, the marker in its hidden look. */
+function calloutParts(doc: PmNode, from: number, to: number): Decoration[] {
   const decorations: Decoration[] = [];
-  const { from, to } = state.selection;
-  state.doc.descendants((node, pos) => {
+  doc.nodesBetween(from, to, (node, pos) => {
+    if (node.isTextblock) return false;
     const callout = calloutOf(node);
     if (!callout) return;
     // pos = the quote, +1 its first paragraph, +2 that paragraph's text.
@@ -145,10 +146,7 @@ export function calloutDecorations(state: EditorState): DecorationSet {
         key: `callout:${callout.kind}:${label}`,
         ignoreSelection: true,
       }),
-      // With the caret in the marker it shows as typed, so the type can be edited.
-      Decoration.inline(start, markerEnd, {
-        class: from <= markerEnd && to >= start ? "callout-marker-raw" : "callout-marker",
-      }),
+      Decoration.inline(start, markerEnd, { class: "callout-marker" }, { calloutMarker: true }),
     );
     if (pos + 2 + callout.titleEnd > markerEnd) {
       decorations.push(
@@ -156,16 +154,40 @@ export function calloutDecorations(state: EditorState): DecorationSet {
       );
     }
   });
-  return DecorationSet.create(state.doc, decorations);
+  return decorations;
+}
+
+/** With the caret in a marker it shows as typed, so the type can be edited. */
+function withCaret(set: DecorationSet, state: EditorState): DecorationSet {
+  const { from, to } = state.selection;
+  const markers = set.find(from, to, (spec) => spec.calloutMarker === true);
+  if (markers.length === 0) return set;
+  const raw = markers.map((d) => Decoration.inline(d.from, d.to, { class: "callout-marker-raw" }, { calloutMarker: true }));
+  return set.remove(markers).add(state.doc, raw);
+}
+
+/** Decorations that dress `> [!type]` quotes as callouts. */
+export function calloutDecorations(state: EditorState): DecorationSet {
+  return withCaret(fullDecorations(state.doc, calloutParts), state);
 }
 
 export const CalloutView = Extension.create({
   name: "calloutView",
   addProseMirrorPlugins() {
     return [
-      new Plugin({
+      new Plugin<DecorationSet>({
         key: calloutKey,
-        props: { decorations: calloutDecorations },
+        // Built once, then only where a transaction changed the note.
+        state: {
+          init: (_, { doc }) => fullDecorations(doc, calloutParts),
+          apply: (tr, old) => patchDecorations(old, tr, calloutParts),
+        },
+        props: {
+          decorations: (state) => {
+            const set = calloutKey.getState(state);
+            return set ? withCaret(set, state) : null;
+          },
+        },
       }),
     ];
   },

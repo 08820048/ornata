@@ -15,6 +15,7 @@
     "update:generate": "bun scripts/generate-latest-json.js",
     "update:test-server": "node scripts/test-update-server.cjs",
     "test": "bun test",
+    "bench:editor": "ORNATA_BENCH=1 bun test tests/perf",
     "icon:generate": "bash scripts/generate-icons.sh",
     "release:preflight": "bash scripts/check-release-signing.sh",
     "release:publish": "bun scripts/publish-r2.js",

@@ -1,7 +1,8 @@
 import { Extension, type Editor } from "@tiptap/core";
 import type { Node as PmNode } from "@tiptap/pm/model";
-import { Plugin, PluginKey, TextSelection, type EditorState } from "@tiptap/pm/state";
+import { Plugin, PluginKey, TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state";
 import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
+import { touchedBlocks, inside } from "./incremental";
 
 /** A `[^id]` in running text. */
 export interface FootnoteRef {
@@ -38,7 +39,21 @@ const DEF = /^\[\^([^\]\s^]+)\]:[ \t]?/;
 export function scanFootnotes(doc: PmNode): Footnotes {
   const refs: FootnoteRef[] = [];
   const defs: FootnoteDef[] = [];
-  doc.descendants((block, blockPos) => {
+  scanRange(doc, 0, doc.content.size, refs, defs);
+  return { refs, defs, numbers: numbering(refs, defs) };
+}
+
+function numbering(refs: FootnoteRef[], defs: FootnoteDef[]) {
+  const numbers = new Map<string, number>();
+  for (const { id } of [...refs, ...defs]) {
+    if (!numbers.has(id)) numbers.set(id, numbers.size + 1);
+  }
+  return numbers;
+}
+
+/** The references and definitions in the text blocks between `from` and `to`. */
+function scanRange(doc: PmNode, from: number, to: number, refs: FootnoteRef[], defs: FootnoteDef[]) {
+  doc.nodesBetween(from, to, (block, blockPos) => {
     if (!block.isTextblock) return;
     if (block.type.spec.code) return false;
     let offset = blockPos + 1;
@@ -73,11 +88,28 @@ export function scanFootnotes(doc: PmNode): Footnotes {
     });
     return false;
   });
-  const numbers = new Map<string, number>();
-  for (const { id } of [...refs, ...defs]) {
-    if (!numbers.has(id)) numbers.set(id, numbers.size + 1);
-  }
-  return { refs, defs, numbers };
+}
+
+/**
+ * The footnotes after `tr`: the ones outside the blocks it touched are moved
+ * along, the touched blocks are read again. A keystroke in a long note costs
+ * one paragraph, not the whole note.
+ */
+export function updateFootnotes(old: Footnotes, tr: Transaction): Footnotes {
+  const ranges = touchedBlocks(tr);
+  const touched = (at: number) => ranges.some(([from, to]) => at >= from && at < to);
+  const move = <T extends FootnoteRef>(note: T): T | null => {
+    const from = tr.mapping.mapResult(note.from, 1);
+    const to = tr.mapping.mapResult(note.to, -1);
+    if (from.deleted || to.deleted || touched(from.pos)) return null;
+    return { ...note, from: from.pos, to: to.pos };
+  };
+  const refs = old.refs.map(move).filter((n): n is FootnoteRef => n !== null);
+  const defs = old.defs.map(move).filter((n): n is FootnoteDef => n !== null);
+  for (const [from, to] of ranges) scanRange(tr.doc, from, to, refs, defs);
+  refs.sort((a, b) => a.from - b.from);
+  defs.sort((a, b) => a.from - b.from);
+  return { refs, defs, numbers: numbering(refs, defs) };
 }
 
 /** The lowest number not yet used as a footnote id. */
@@ -109,7 +141,12 @@ export function insertFootnote(editor: Editor) {
     .run();
 }
 
-export const footnotesKey = new PluginKey<Footnotes>("footnotes");
+interface FootnoteState extends Footnotes {
+  /** Every marker dressed, in its hidden look (`withCaret` adds the raw one). */
+  decos: DecorationSet;
+}
+
+export const footnotesKey = new PluginKey<FootnoteState>("footnotes");
 
 function badge(className: string, label: string, id: string) {
   const element = document.createElement(className === "footnote-num" ? "sup" : "span");
@@ -120,25 +157,52 @@ function badge(className: string, label: string, id: string) {
   return element;
 }
 
-/** Numbers in place of the typed markers; a marker shows as typed while the caret is in it. */
-export function footnoteDecorations(state: EditorState, notes: Footnotes): DecorationSet {
-  const { from, to } = state.selection;
+function dress(notes: Footnotes, from = 0, to = Number.MAX_SAFE_INTEGER): Decoration[] {
   const decorations: Decoration[] = [];
-  const dress = (note: FootnoteRef | FootnoteDef, className: string, label: string) => {
+  const add = (note: FootnoteRef | FootnoteDef, className: string, label: string) => {
+    if (note.from < from || note.to > to) return;
     decorations.push(
       Decoration.widget(note.from, () => badge(className, label, note.id), {
         side: -1,
         key: `${className}:${note.id}:${label}`,
         ignoreSelection: true,
       }),
-      Decoration.inline(note.from, note.to, {
-        class: from <= note.to && to >= note.from ? "footnote-raw" : "footnote-hidden",
-      }),
+      Decoration.inline(note.from, note.to, { class: "footnote-hidden" }, { footnoteMarker: true }),
     );
   };
-  for (const ref of notes.refs) dress(ref, "footnote-num", String(notes.numbers.get(ref.id)));
-  for (const def of notes.defs) dress(def, "footnote-def", `${notes.numbers.get(def.id)}.`);
-  return DecorationSet.create(state.doc, decorations);
+  for (const ref of notes.refs) add(ref, "footnote-num", String(notes.numbers.get(ref.id)));
+  for (const def of notes.defs) add(def, "footnote-def", `${notes.numbers.get(def.id)}.`);
+  return decorations;
+}
+
+/** A marker shows as typed while the caret is in it. */
+function withCaret(set: DecorationSet, state: EditorState): DecorationSet {
+  const { from, to } = state.selection;
+  const markers = set.find(from, to, (spec) => spec.footnoteMarker === true);
+  if (markers.length === 0) return set;
+  const raw = markers.map((d) => Decoration.inline(d.from, d.to, { class: "footnote-raw" }, { footnoteMarker: true }));
+  return set.remove(markers).add(state.doc, raw);
+}
+
+const sameNumbers = (a: Map<string, number>, b: Map<string, number>) =>
+  a.size === b.size && [...a].every(([id, n]) => b.get(id) === n);
+
+function nextState(old: FootnoteState, tr: Transaction): FootnoteState {
+  if (!tr.docChanged) return old;
+  const notes = updateFootnotes(old, tr);
+  if (!sameNumbers(old.numbers, notes.numbers)) {
+    return { ...notes, decos: DecorationSet.create(tr.doc, dress(notes)) };
+  }
+  let decos = old.decos.map(tr.mapping, tr.doc);
+  for (const [from, to] of touchedBlocks(tr)) {
+    decos = decos.remove(inside(decos, from, to)).add(tr.doc, dress(notes, from, to));
+  }
+  return { ...notes, decos };
+}
+
+/** Numbers in place of the typed markers; a marker shows as typed while the caret is in it. */
+export function footnoteDecorations(state: EditorState, notes: Footnotes): DecorationSet {
+  return withCaret(DecorationSet.create(state.doc, dress(notes)), state);
 }
 
 /** The floating preview of a footnote's text, shown while its number is hovered. */
@@ -223,16 +287,19 @@ export const FootnoteView = Extension.create({
   },
   addProseMirrorPlugins() {
     return [
-      new Plugin<Footnotes>({
+      new Plugin<FootnoteState>({
         key: footnotesKey,
         state: {
-          init: (_, state) => scanFootnotes(state.doc),
-          apply: (tr, value) => (tr.docChanged ? scanFootnotes(tr.doc) : value),
+          init: (_, state) => {
+            const notes = scanFootnotes(state.doc);
+            return { ...notes, decos: DecorationSet.create(state.doc, dress(notes)) };
+          },
+          apply: (tr, old) => nextState(old, tr),
         },
         props: {
           decorations(state) {
             const notes = footnotesKey.getState(state);
-            return notes ? footnoteDecorations(state, notes) : DecorationSet.empty;
+            return notes ? withCaret(notes.decos, state) : DecorationSet.empty;
           },
           handleDOMEvents: { mousedown: jump },
         },

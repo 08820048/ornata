@@ -4,6 +4,7 @@ import type { EditorState, Transaction } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import { hrefToRel } from "@/lib/noteLinks";
+import { patchDecorations } from "./incremental";
 
 /**
  * Flags internal links whose target rel isn't in the vault tree. The set of
@@ -18,11 +19,15 @@ interface BrokenState {
 }
 
 function rebuild(doc: ProseMirrorNode, rels: Set<string>): DecorationSet {
+  return DecorationSet.create(doc, brokenIn(doc, 0, doc.content.size, rels));
+}
+
+function brokenIn(doc: ProseMirrorNode, from: number, to: number, rels: Set<string>): Decoration[] {
   const decorations: Decoration[] = [];
-  doc.descendants((node, pos) => {
+  doc.nodesBetween(from, to, (node, pos) => {
     collectBroken(node, pos, rels, decorations);
   });
-  return DecorationSet.create(doc, decorations);
+  return decorations;
 }
 
 function collectBroken(
@@ -58,9 +63,12 @@ export const BrokenLinks = Extension.create({
             const meta = tr.getMeta(brokenLinksKey) as Set<string> | undefined;
             if (meta) return { rels: meta, decorations: rebuild(tr.doc, meta) };
             if (!tr.docChanged) return value;
+            // Only the blocks the edit touched are looked at again.
             return {
               rels: value.rels,
-              decorations: rebuild(tr.doc, value.rels),
+              decorations: patchDecorations(value.decorations, tr, (doc, from, to) =>
+                brokenIn(doc, from, to, value.rels),
+              ),
             };
           },
         },

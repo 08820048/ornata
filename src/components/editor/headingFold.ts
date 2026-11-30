@@ -3,6 +3,7 @@ import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import { Plugin, PluginKey, TextSelection } from "@tiptap/pm/state";
 import type { Transaction } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
+import { patchDecorations } from "./incremental";
 
 /** A top-level block: heading `level`, or null for anything else. */
 export interface FoldBlock {
@@ -60,7 +61,11 @@ function topLevelBlocks(doc: ProseMirrorNode): FoldBlock[] {
 }
 
 function build(doc: ProseMirrorNode, folded: Set<number>): DecorationSet {
-  const blocks = topLevelBlocks(doc);
+  return DecorationSet.create(doc, foldDecorations(doc, folded, topLevelBlocks(doc)));
+}
+
+/** The chevrons of the headings among `blocks`, and what folding hides. */
+function foldDecorations(doc: ProseMirrorNode, folded: Set<number>, blocks: FoldBlock[]): Decoration[] {
   const decorations: Decoration[] = [];
   for (const block of blocks) {
     if (block.level === null) continue;
@@ -98,7 +103,7 @@ function build(doc: ProseMirrorNode, folded: Set<number>): DecorationSet {
       return false;
     });
   }
-  return DecorationSet.create(doc, decorations);
+  return decorations;
 }
 
 function mapFolded(tr: Transaction, folded: Set<number>): Set<number> {
@@ -127,6 +132,22 @@ export const HeadingFold = Extension.create({
             if (toggle !== undefined) {
               folded = new Set(folded);
               if (!folded.delete(toggle)) folded.add(toggle);
+            }
+            // Nothing folded: each chevron belongs to its own heading, so only
+            // the blocks the edit touched are redone. A fold depends on the
+            // headings after it, so then the whole set is rebuilt.
+            if (toggle === undefined && folded.size === 0 && value.folded.size === 0) {
+              return {
+                folded,
+                decorations: patchDecorations(value.decorations, tr, (doc, from, to) => {
+                  const blocks: FoldBlock[] = [];
+                  doc.nodesBetween(from, to, (node, pos) => {
+                    blocks.push({ pos, size: node.nodeSize, level: node.type.name === "heading" ? (node.attrs.level as number) : null });
+                    return false;
+                  });
+                  return foldDecorations(doc, folded, blocks);
+                }),
+              };
             }
             return { folded, decorations: build(tr.doc, folded) };
           },

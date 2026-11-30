@@ -1,4 +1,5 @@
 import { Extension, InputRule, type Editor } from "@tiptap/core";
+import { fullDecorations, patchDecorations } from "./incremental";
 import TaskItem from "@tiptap/extension-task-item";
 import type { Node as PMNode } from "@tiptap/pm/model";
 import { Plugin, TextSelection, type Transaction } from "@tiptap/pm/state";
@@ -60,18 +61,19 @@ function restampItem(tr: Transaction, at: number, closing: "✓" | "✗" | null,
   if (closing) tr.insert(end, tr.doc.type.schema.text(`${end > start || spaced ? " " : ""}${closing}${stampNow()}`));
 }
 
-/** Dim the `◷` `✓` `✗` times in task lines: they are the app's bookkeeping, not prose. */
-function stampDecorations(doc: PMNode) {
+/** Dim the `◷` `✓` `✗` times in task lines: they are the app's bookkeeping,
+ *  not prose. Kept up to date block by block (`incremental.ts`). */
+export function stampDecorations(doc: PMNode, from: number, to: number) {
   const found: Decoration[] = [];
-  doc.descendants((node, pos, parent) => {
-    if (node.type.name === "paragraph" && parent?.type.name !== "taskItem") return false;
+  doc.nodesBetween(from, to, (node, pos, parent) => {
+    if (node.isTextblock && (node.type.name !== "paragraph" || parent?.type.name !== "taskItem")) return false;
     if (!node.isText || !node.text) return;
     for (const m of node.text.matchAll(ANY_STAMP)) {
-      const from = pos + (m.index ?? 0);
-      found.push(Decoration.inline(from, from + m[0].length, { class: "task-stamp" }));
+      const at = pos + (m.index ?? 0);
+      found.push(Decoration.inline(at, at + m[0].length, { class: "task-stamp" }));
     }
   });
-  return DecorationSet.create(doc, found);
+  return found;
 }
 
 export const TaskListStatus = TaskList.extend({
@@ -103,8 +105,8 @@ export const TaskItemStatus = TaskItem.extend({
     return [
       new Plugin({
         state: {
-          init: (_, { doc }) => stampDecorations(doc),
-          apply: (tr, old) => (tr.docChanged ? stampDecorations(tr.doc) : old),
+          init: (_, { doc }) => fullDecorations(doc, stampDecorations),
+          apply: (tr, old: DecorationSet) => patchDecorations(old, tr, stampDecorations),
         },
         props: { decorations(state) { return this.getState(state); } },
       }),
