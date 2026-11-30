@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
 use crate::error::{AppError, AppResult};
-use crate::{notes, search, vault, vault_guard};
+use crate::{notes, revision, search, vault, vault_guard};
 
 /// What a caller may do to the vault's notes.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -84,7 +84,10 @@ fn execute_notes(
                 .collect();
             serde_json::to_value(hits)?
         }
-        "read" => json!({ "content": notes::read_note(root, required_string(args, "path")?)? }),
+        "read" => {
+            let content = notes::read_note(root, required_string(args, "path")?)?;
+            json!({ "rev": revision::of(&content), "content": content })
+        }
         "create" => {
             require(permission, PermissionRequirement::Write, action)?;
             let rel = notes::create_note(
@@ -92,16 +95,19 @@ fn execute_notes(
                 optional_string(args, "directory"),
                 required_string(args, "title")?,
             )?;
-            if let Some(content) = args.get("content").and_then(Value::as_str) {
+            let content = args.get("content").and_then(Value::as_str).unwrap_or("");
+            if !content.is_empty() {
                 notes::write_note_forced_snapshot(root, &rel, content)?;
             }
-            json!({ "path": rel })
+            json!({ "path": rel, "rev": revision::of(content) })
         }
         "update" => {
             require(permission, PermissionRequirement::Write, action)?;
             let path = required_string(args, "path")?;
-            notes::write_note_forced_snapshot(root, path, required_string(args, "content")?)?;
-            json!({ "path": path })
+            let content = required_string(args, "content")?;
+            revision::check(path, &notes::read_note(root, path)?, expected_rev(args))?;
+            notes::write_note_forced_snapshot(root, path, content)?;
+            json!({ "path": path, "rev": revision::of(content) })
         }
         "createFolder" => {
             require(permission, PermissionRequirement::Write, action)?;
@@ -163,6 +169,11 @@ fn required_string<'a>(args: &'a Value, key: &str) -> AppResult<&'a str> {
         .ok_or_else(|| AppError::InvalidInput(format!("{key} is required")))
 }
 
+/// The `expectedRev` a write passes back from `read_note`, if any.
+pub(crate) fn expected_rev(args: &Value) -> Option<&str> {
+    args.get("expectedRev").and_then(Value::as_str)
+}
+
 fn optional_string<'a>(args: &'a Value, key: &str) -> &'a str {
     args.get(key).and_then(Value::as_str).unwrap_or("")
 }
@@ -199,6 +210,32 @@ mod tests {
         }))
         .unwrap();
         assert!(execute(dir.path(), AgentPermission::ReadWrite, delete).is_err());
+    }
+
+    #[test]
+    fn a_write_with_a_stale_rev_is_refused_and_leaves_the_note() {
+        let dir = tempdir().unwrap();
+        ensure_layout(dir.path()).unwrap();
+        let run = |action: &str, args: Value| {
+            let request = BridgeRequest { resource: "notes".into(), action: action.into(), args };
+            execute(dir.path(), AgentPermission::ReadWrite, request).map(|o| o.value)
+        };
+        run("create", json!({ "title": "Plan", "content": "one\n" })).unwrap();
+        let read = run("read", json!({ "path": "Plan.md" })).unwrap();
+        let rev = read["rev"].as_str().unwrap().to_string();
+
+        // The user saves in between; the agent's write on the old text is refused.
+        notes::write_note(dir.path(), "Plan.md", "one\ntwo (typed by the user)\n").unwrap();
+        let err = run("update", json!({ "path": "Plan.md", "content": "agent\n", "expectedRev": rev })).unwrap_err();
+        assert!(matches!(err, AppError::Conflict(_)));
+        assert!(notes::read_note(dir.path(), "Plan.md").unwrap().contains("typed by the user"));
+
+        // With the fresh rev it goes through and hands back the next one.
+        let fresh = run("read", json!({ "path": "Plan.md" })).unwrap()["rev"].clone();
+        let done = run("update", json!({ "path": "Plan.md", "content": "agent\n", "expectedRev": fresh })).unwrap();
+        assert_eq!(done["rev"], run("read", json!({ "path": "Plan.md" })).unwrap()["rev"]);
+        // No rev: written as before (older agents keep working).
+        assert!(run("update", json!({ "path": "Plan.md", "content": "again\n" })).is_ok());
     }
 
     #[test]

@@ -14,6 +14,8 @@ pub enum AppError {
     InvalidInput(String),
     #[error("io error: {0}")]
     Io(#[from] std::io::Error),
+    #[error("conflict: {0}")]
+    Conflict(String),
     #[error("network error: {0}")]
     Network(String),
     #[error("{0}")]
@@ -37,6 +39,7 @@ impl Serialize for AppError {
             AppError::InvalidPath(_) => "invalid_path",
             AppError::InvalidInput(_) => "invalid_input",
             AppError::Io(_) => "io",
+            AppError::Conflict(_) => "conflict",
             AppError::Network(_) => "network",
             AppError::Other(_) => "other",
         };

@@ -6,7 +6,7 @@ use serde_json::{json, Value};
 use crate::agent_tools::{self, AgentPermission, BridgeRequest};
 use crate::config::CliAccess;
 use crate::error::{AppError, AppResult};
-use crate::{backlinks, notes, tasks, templates, vault, vault_guard};
+use crate::{backlinks, notes, revision, tasks, templates, vault, vault_guard};
 
 /// What a connection may do, lowest to highest. A tool needs a level and is
 /// refused below it.
@@ -73,12 +73,13 @@ pub fn tools() -> Vec<Tool> {
     let path = json!({ "type": "string", "description": "Note path relative to the vault's notes folder, e.g. projects/app.md" });
     let text = json!({ "type": "string", "description": "Markdown text" });
     let date = json!({ "type": "string", "description": "YYYY-MM-DD; defaults to today" });
+    let rev = json!({ "type": "string", "description": "The rev read_note returned. The write is refused with a conflict if the note changed since; read it again and redo the edit." });
     let tool = |name, description, needs, schema| Tool { name, description, needs, schema };
     let mut all = vec![
         tool("vault_info", "Describe the vault: folder, note count, and what this connection may do.", Level::ReadOnly, object(json!({}), &[])),
         tool("list_notes", "List notes (path, title, modified time), optionally under one folder.", Level::ReadOnly,
             object(json!({ "folder": { "type": "string", "description": "Folder path prefix, e.g. projects" } }), &[])),
-        tool("read_note", "Read a note's full Markdown, including any frontmatter.", Level::ReadOnly, object(json!({ "path": path }), &["path"])),
+        tool("read_note", "Read a note's full Markdown, including any frontmatter, and its rev. Pass the rev back as expectedRev when you write, so you never overwrite a change you have not seen (the user may be editing the note).", Level::ReadOnly, object(json!({ "path": path }), &["path"])),
         tool("search_notes", "Search titles and content. Title matches rank first; titles also match from shorthand.", Level::ReadOnly,
             object(json!({ "query": { "type": "string" }, "limit": { "type": "integer", "description": "Default 20, max 100" } }), &["query"])),
         tool("get_backlinks", "Notes that link to a note, with the linking lines.", Level::ReadOnly, object(json!({ "path": path }), &["path"])),
@@ -86,9 +87,10 @@ pub fn tools() -> Vec<Tool> {
         tool("get_daily_note", "Read a day's note (journal/YYYY-MM-DD.md). Reports exists:false when there is none.", Level::ReadOnly, object(json!({ "date": date }), &[])),
         tool("create_note", "Create a note, optionally with Markdown content.", Level::Write,
             object(json!({ "title": { "type": "string" }, "directory": { "type": "string", "description": "Folder path; default is the notes root" }, "content": text }), &["title"])),
-        tool("update_note", "Replace a note's whole content. The previous text is kept in the note's history.", Level::Write,
-            object(json!({ "path": path, "content": text }), &["path", "content"])),
-        tool("append_to_note", "Append Markdown to the end of a note.", Level::Write, object(json!({ "path": path, "content": text }), &["path", "content"])),
+        tool("update_note", "Replace a note's whole content. The previous text is kept in the note's history. Pass expectedRev from read_note.", Level::Write,
+            object(json!({ "path": path, "content": text, "expectedRev": rev }), &["path", "content"])),
+        tool("append_to_note", "Append Markdown to the end of a note.", Level::Write,
+            object(json!({ "path": path, "content": text, "expectedRev": rev }), &["path", "content"])),
         tool("add_to_daily_note", "Append Markdown to a day's note, creating it from the daily template if needed.", Level::Write,
             object(json!({ "text": text, "date": date }), &["text"])),
         tool("complete_task", "Tick an open task. Pass the path, line, and text from list_tasks; refused if the line changed.", Level::Write,
@@ -161,12 +163,15 @@ fn exists(root: &Path, rel: &str) -> bool {
 }
 
 /// Append `line` to `rel`, keeping exactly one newline between the old text
-/// and the new, and one at the end.
-fn append(root: &Path, rel: &str, line: &str) -> AppResult<()> {
+/// and the new, and one at the end. Refused if `expected` is a stale rev;
+/// returns the new rev.
+fn append(root: &Path, rel: &str, line: &str, expected: Option<&str>) -> AppResult<String> {
     let current = notes::read_note(root, rel)?;
+    revision::check(rel, &current, expected)?;
     let base = current.trim_end_matches('\n');
     let next = if base.is_empty() { format!("{}\n", line.trim_end()) } else { format!("{base}\n{}\n", line.trim_end()) };
-    notes::write_note_forced_snapshot(root, rel, &next)
+    notes::write_note_forced_snapshot(root, rel, &next)?;
+    Ok(revision::of(&next))
 }
 
 /// Make sure `rel` (`dir/Name.md`) exists, creating the folder and the note.
@@ -261,16 +266,16 @@ pub fn call(root: &Path, level: Level, name: &str, args: &Value) -> AppResult<Va
         "delete_note" => bridge(root, level, "delete", args.clone()),
         "append_to_note" => {
             let rel = arg(args, "path")?;
-            append(root, rel, arg(args, "content")?)?;
-            Ok(json!({ "path": rel }))
+            let rev = append(root, rel, arg(args, "content")?, agent_tools::expected_rev(args))?;
+            Ok(json!({ "path": rel, "rev": rev }))
         }
         "add_to_daily_note" => {
             let date = day(args)?;
             vault_guard::contained_rel(root, &format!("journal/{date}.md"))?;
             let template = templates::read_template(root, "daily").unwrap_or_default();
             let rel = ensure_note(root, "journal", &date, &template)?;
-            append(root, &rel, arg(args, "text")?)?;
-            Ok(json!({ "path": rel }))
+            let rev = append(root, &rel, arg(args, "text")?, None)?;
+            Ok(json!({ "path": rel, "rev": rev }))
         }
         "complete_task" => {
             let line = args

@@ -25,6 +25,7 @@ mod pdf_outline;
 mod previews;
 mod print_export;
 mod reveal;
+mod revision;
 mod search;
 mod tags;
 mod templates;
