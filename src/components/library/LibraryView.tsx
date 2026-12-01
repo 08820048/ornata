@@ -216,7 +216,7 @@ export function LibraryView({ active }: { active: boolean }) {
       {menu && (
         <ContextMenu position={menu.position} items={menu.items} onClose={() => setMenu(null)} />
       )}
-      <MoveDialog node={moving} onClose={() => setMoving(null)} />
+      <MoveDialog nodes={moving && [moving]} onClose={() => setMoving(null)} />
     </div>
   );
 }

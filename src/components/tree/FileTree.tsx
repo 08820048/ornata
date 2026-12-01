@@ -21,6 +21,7 @@ import {
   IconPin,
   IconTrash,
   IconLayoutKanban,
+  IconFolderSymlink,
 } from "@tabler/icons-react";
 import { AnimatePresence, motion } from "motion/react";
 import {
@@ -34,12 +35,15 @@ import {
 import { toast } from "sonner";
 import { ipc } from "@/lib/ipc";
 import { useProjects } from "@/stores/projects";
-import { sortChildren } from "@/lib/tree";
+import { canMoveInto, sortChildren, topLevelRels } from "@/lib/tree";
 import type { TreeNode, TreeSort } from "@/lib/types";
 import { EASE_OUT } from "@/lib/ease";
 import { openRelAside } from "@/lib/openAside";
 import { vaultNote } from "@/lib/noteRef";
-import { cx, parentDir } from "@/lib/utils";
+import { cx, isMac, parentDir } from "@/lib/utils";
+import { relIsUnder } from "@/lib/noteRef";
+import { MoveDialog } from "@/components/library/MoveDialog";
+import { modKey, type Pick, useTreeSelection } from "./useTreeSelection";
 import { useVault } from "@/stores/vault";
 import {
   ContextMenu,
@@ -64,9 +68,16 @@ interface TreeApi {
   setRenaming: (rel: string | null) => void;
   focusRel: string | null;
   setFocusRel: (rel: string) => void;
-  dragging: string | null;
+  /** What is being dragged: the selection when the row picked up is in it, else that row. */
+  dragged: string[];
   openMenu: (position: MenuPosition, node: TreeNode) => void;
   treeSort: TreeSort;
+  /** Rows picked with ⌘/Ctrl- or ⇧-click (or ⇧↑/⇧↓) for a batch move or trash. */
+  selected: ReadonlySet<string>;
+  /** A click with a modifier changes the selection (and returns true); a plain one clears it. */
+  pick: (rel: string, how: Pick) => boolean;
+  clearSelection: () => void;
+  trashSelection: (fallback: string) => void;
 }
 
 const TreeContext = createContext<TreeApi | null>(null);
@@ -79,12 +90,25 @@ export function FileTree() {
   const [renaming, setRenaming] = useState<string | null>(null);
   const [focusRel, setFocusRel] = useState<string | null>(null);
   const [dragging, setDragging] = useState<string | null>(null);
+  const { selected, setSelected, pick, clearSelection } = useTreeSelection(tree);
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+  );
+
+  const [moving, setMoving] = useState<TreeNode[] | null>(null);
   const [menu, setMenu] = useState<{
     position: MenuPosition;
     node: TreeNode;
   } | null>(null);
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+  const dragged = dragging ? (selected.has(dragging) ? topLevelRels(selected) : [dragging]) : [];
+
+  const trashSelection = useCallback(
+    (fallback: string) => {
+      const rels = selected.size > 0 ? [...selected] : [fallback];
+      setSelected(new Set());
+      void useVault.getState().deleteEntries(rels);
+    },
+    [selected],
   );
 
   const openMenu = useCallback(
@@ -92,15 +116,19 @@ export function FileTree() {
     [],
   );
 
-  const finishDrag = ({ active, over }: DragEndEvent) => {
+  const finishDrag = ({ over }: DragEndEvent) => {
+    const rels = dragged;
     setDragging(null);
     if (!over) return;
-    const rel = String(active.id);
     const dir = String(over.data.current?.dir ?? "");
-    if (rel === dir || dir.startsWith(`${rel}/`) || parentDir(rel) === dir) {
-      return;
+    const movable = rels.filter((rel) => canMoveInto(rel, dir));
+    if (movable.length === 0) return;
+    if (rels.length > 1) {
+      setSelected(new Set());
+      void useVault.getState().moveEntries(movable, dir);
+    } else {
+      moveEntry(movable[0], dir);
     }
-    moveEntry(rel, dir);
   };
   const draggedNode = dragging ? findNode(tree, dragging) : null;
 
@@ -128,25 +156,55 @@ export function FileTree() {
           setRenaming,
           focusRel,
           setFocusRel,
-          dragging,
+          dragged,
           openMenu,
           treeSort,
+          selected,
+          pick,
+          clearSelection,
+          trashSelection,
         }}
       >
-        <TreeList tree={tree} dragging={dragging} />
+        <TreeList tree={tree} dragged={dragged} onBackgroundClick={clearSelection} />
         {menu && (
           <ContextMenu
             position={menu.position}
-            items={menuItems(menu.node)}
+            items={selected.size > 1 && selected.has(menu.node.rel) ? selectionItems() : menuItems(menu.node)}
             onClose={() => setMenu(null)}
           />
         )}
+        <MoveDialog
+          nodes={moving}
+          onClose={() => {
+            setMoving(null);
+            setSelected(new Set());
+          }}
+        />
         <DragOverlay dropAnimation={null}>
-          {draggedNode ? <DragPreview node={draggedNode} /> : null}
+          {draggedNode ? <DragPreview node={draggedNode} count={dragged.length} /> : null}
         </DragOverlay>
       </TreeContext.Provider>
     </DndContext>
   );
+
+  /** The menu on a row of a selection: what can be done to all of it at once. */
+  function selectionItems(): MenuItem[] {
+    const rels = topLevelRels(selected);
+    const nodes = rels.map((rel) => findNode(tree, rel)).filter((node): node is TreeNode => node !== null);
+    return [
+      {
+        label: t("tree.moveSelected", { count: nodes.length }),
+        icon: IconFolderSymlink,
+        onSelect: () => setMoving(nodes),
+      },
+      {
+        label: t("tree.trashSelected", { count: nodes.length }),
+        icon: IconTrash,
+        danger: true,
+        onSelect: () => trashSelection(rels[0]),
+      },
+    ];
+  }
 
   function menuItems(node: TreeNode): MenuItem[] {
     const vault = useVault.getState();
@@ -225,7 +283,8 @@ function findNode(nodes: TreeNode[], rel: string): TreeNode | null {
   return null;
 }
 
-function DragPreview({ node }: { node: TreeNode }) {
+function DragPreview({ node, count }: { node: TreeNode; count: number }) {
+  const t = useT();
   const isFolder = node.kind === "folder";
   return (
     <div className="flex h-[30px] w-[208px] items-center rounded-md border border-line bg-panel px-2 text-[13px] text-ink shadow-lg shadow-black/10">
@@ -237,21 +296,26 @@ function DragPreview({ node }: { node: TreeNode }) {
       <span className={cx("truncate", isFolder && "font-medium")}>
         {node.name}
       </span>
+      {count > 1 && (
+        <span className="ml-auto shrink-0 pl-2 text-[11px] text-faint">{t("tree.selectedCount", { count })}</span>
+      )}
     </div>
   );
 }
 
 function TreeList({
   tree,
-  dragging,
+  dragged,
+  onBackgroundClick,
 }: {
   tree: TreeNode[];
-  dragging: string | null;
+  dragged: string[];
+  onBackgroundClick: () => void;
 }) {
   const t = useT();
   const treeSort = useVault((s) => s.treeSort);
   const sorted = sortChildren(tree, treeSort);
-  const eligible = Boolean(dragging && parentDir(dragging) !== "");
+  const eligible = dragged.some((rel) => parentDir(rel) !== "");
   const { setNodeRef } = useDroppable({
     id: ROOT_DROP_ID,
     disabled: !eligible,
@@ -263,6 +327,10 @@ function TreeList({
       ref={setNodeRef}
       role="tree"
       aria-label={t("tree.aria")}
+      aria-multiselectable="true"
+      onClick={(event) => {
+        if (event.target === event.currentTarget) onBackgroundClick();
+      }}
       className="no-scrollbar relative min-h-0 flex-1 overflow-y-auto px-2 pb-6 pt-1"
     >
       {sorted.map((node) => (
@@ -292,11 +360,9 @@ function Row({ node, depth }: { node: TreeNode; depth: number }) {
     view.note.kind === "vault" &&
     view.note.rel === node.rel;
   const isRenaming = api?.renaming === node.rel;
+  const isSelected = api?.selected.has(node.rel) ?? false;
   const targetDir = isFolder ? node.rel : parentDir(node.rel);
-  const invalidTarget = Boolean(
-    api?.dragging &&
-      (targetDir === api.dragging || targetDir.startsWith(`${api.dragging}/`)),
-  );
+  const invalidTarget = Boolean(api?.dragged.some((rel) => relIsUnder(targetDir, rel)));
   const {
     attributes,
     listeners,
@@ -330,22 +396,25 @@ function Row({ node, depth }: { node: TreeNode; depth: number }) {
         {...attributes}
         {...listeners}
         role="treeitem"
-        aria-selected={isActive}
+        aria-selected={isSelected || isActive}
         aria-expanded={isFolder ? isOpen : undefined}
         tabIndex={api?.focusRel === node.rel ? 0 : -1}
         className={cx(
           "group relative flex h-[30px] touch-none cursor-pointer items-center rounded-md pr-1.5 text-[13px] transition-colors duration-100",
-          isActive
-            ? "bg-active text-ink"
-            : "text-muted hover:bg-hover hover:text-ink",
-          isOver && !isActive && "bg-active text-ink",
-          isDragging && "opacity-40",
+          isSelected
+            ? "bg-invert text-invert-ink"
+            : isActive
+              ? "bg-active text-ink"
+              : "text-muted hover:bg-hover hover:text-ink",
+          isOver && !isActive && !isSelected && "bg-active text-ink",
+          (isDragging || (isSelected && api?.dragged.includes(node.rel) && api.dragged.length > 1)) && "opacity-40",
         )}
         style={{
           paddingLeft: 8 + depth * 15,
         }}
-        onClick={() => {
+        onClick={(event) => {
           api?.setFocusRel(node.rel);
+          if (api?.pick(node.rel, { toggle: modKey(event), range: event.shiftKey })) return;
           if (isFolder) {
             toggleExpanded(node.rel);
           } else {
@@ -355,6 +424,8 @@ function Row({ node, depth }: { node: TreeNode; depth: number }) {
         onContextMenu={(event) => {
           event.preventDefault();
           event.stopPropagation();
+          // A row outside the selection gets its own menu, and the selection goes.
+          if (!isSelected) api?.clearSelection();
           api?.openMenu({ x: event.clientX, y: event.clientY }, node);
         }}
         onFocus={() => api?.setFocusRel(node.rel)}
@@ -372,7 +443,16 @@ function Row({ node, depth }: { node: TreeNode; depth: number }) {
             item.focus();
           };
 
-          if (event.key === "ArrowDown") {
+          if ((event.key === "ArrowDown" || event.key === "ArrowUp") && event.shiftKey) {
+            // ⇧↑ / ⇧↓ grow the selection from where it started.
+            const next = event.key === "ArrowDown" ? Math.min(index + 1, items.length - 1) : Math.max(index - 1, 0);
+            const rel = items[next]?.dataset.rel;
+            if (rel) {
+              if (!api?.selected.size) api?.pick(node.rel, { toggle: true, range: false });
+              api?.pick(rel, { toggle: false, range: true });
+            }
+            focusAt(next);
+          } else if (event.key === "ArrowDown") {
             focusAt(Math.min(index + 1, items.length - 1));
           } else if (event.key === "ArrowUp") {
             focusAt(Math.max(index - 1, 0));
@@ -402,6 +482,13 @@ function Row({ node, depth }: { node: TreeNode; depth: number }) {
           } else if (event.key === "F2") {
             event.preventDefault();
             api?.setRenaming(node.rel);
+          } else if (event.key === "Escape" && api?.selected.size) {
+            event.preventDefault();
+            api.clearSelection();
+          } else if ((event.key === "Backspace" && modKey(event)) || (event.key === "Delete" && !isMac())) {
+            // ⌘⌫ (Delete on Windows), as in Finder and Explorer: to the Trash.
+            event.preventDefault();
+            api?.trashSelection(node.rel);
           }
         }}
         data-rel={node.rel}
@@ -412,7 +499,7 @@ function Row({ node, depth }: { node: TreeNode; depth: number }) {
             animation="roll"
             className={cx(
               "mr-2 h-[14px] w-[14px]",
-              isActive ? "text-ink" : "text-faint",
+              isSelected ? "text-invert-ink" : isActive ? "text-ink" : "text-faint",
             )}
           >
             {isOpen ? (
@@ -425,7 +512,7 @@ function Row({ node, depth }: { node: TreeNode; depth: number }) {
           <IconFileText
             size={14}
             stroke={1.75}
-            className={cx("mr-2 shrink-0", isActive ? "text-ink" : "text-faint")}
+            className={cx("mr-2 shrink-0", isSelected ? "text-invert-ink" : isActive ? "text-ink" : "text-faint")}
           />
         )}
 

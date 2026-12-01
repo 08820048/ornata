@@ -54,6 +54,11 @@ export const BASICS: DocSection[] = [
             Dropbox, or git work as they would for any folder.
           </Li>
           <Li>
+            To move or trash several at once, <Kbd>⌘</Kbd>-click notes and folders in the sidebar (<Kbd>⇧</Kbd>-click for
+            a run of them), then drag them onto a folder or right-click for Move to… and Move to Trash; <Kbd>⌘⌫</Kbd>
+            trashes them too. Drag the sidebar&apos;s edge to make it wider; double-click the edge to reset it.
+          </Li>
+          <Li>
             Open a Markdown file from anywhere with <Kbd>⌘O</Kbd>. It opens in a tab like any note, without being copied
             into the vault.
           </Li>

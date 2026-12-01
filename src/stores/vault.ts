@@ -24,7 +24,7 @@ import type {
   VaultSnapshot,
   View,
 } from "@/lib/types";
-import { flattenNotes } from "@/lib/tree";
+import { canMoveInto, flattenNotes, topLevelRels } from "@/lib/tree";
 import { parentDir } from "@/lib/utils";
 import { applyPalettes, applyTheme } from "@/lib/theme";
 import { broadcastSettings } from "@/lib/settingsSync";
@@ -97,7 +97,11 @@ interface VaultState {
   renameEntry: (rel: string, name: string) => Promise<string | null>;
   renameExternalNote: (path: string, name: string) => Promise<void>;
   moveEntry: (rel: string, dir: string) => Promise<void>;
+  /** Move several entries into `dir` (a folder's contents go with it); one refresh, one toast. */
+  moveEntries: (rels: string[], dir: string) => Promise<void>;
   deleteEntry: (rel: string) => Promise<void>;
+  /** Move several entries to the Trash; one refresh, one toast. */
+  deleteEntries: (rels: string[]) => Promise<void>;
   deleteExternalNote: (path: string) => Promise<void>;
 
   setTheme: (theme: Theme) => Promise<void>;
@@ -608,66 +612,75 @@ export const useVault = create<VaultState>((set, get) => ({
     }
   },
 
-  moveEntry: async (rel, dir) => {
-    try {
-      const outcome = await ipc.moveEntry(rel, dir);
-      const next = outcome.next;
-      const { view } = get();
-      await get().refreshTree();
-      get().expandTo(next);
+  moveEntry: (rel, dir) => get().moveEntries([rel], dir),
+
+  moveEntries: async (rels, dir) => {
+    const items = topLevelRels(rels).filter((rel) => canMoveInto(rel, dir));
+    if (items.length === 0) return;
+    const moved: Array<[string, string]> = [];
+    const rewritten = new Set<string>();
+    for (const rel of items) {
+      try {
+        const outcome = await ipc.moveEntry(rel, dir);
+        moved.push([rel, outcome.next]);
+        useTabs.getState().applyLinkRewrites(outcome.rewrites);
+        for (const file of outcome.files) rewritten.add(file);
+      } catch (err) {
+        oops(err);
+      }
+    }
+    if (moved.length === 0) return;
+    await get().refreshTree();
+    let { view } = get();
+    for (const [rel, next] of moved) {
       remapRecents(set, get, rel, next);
       remapPinned(set, get, rel, next);
       useTabs.getState().remap(rel, next);
-      useTabs.getState().applyLinkRewrites(outcome.rewrites);
-      reportRewrites(outcome);
-      if (view?.type === "note" && view.note.kind === "vault") {
-        if (view.note.rel === rel) {
-          set({ view: { type: "note", note: vaultNote(next) } });
-        } else if (view.note.rel.startsWith(`${rel}/`)) {
-          set({
-            view: {
-              type: "note",
-              note: vaultNote(view.note.rel.replace(rel, next)),
-            },
-          });
-        }
+      if (view?.type === "note" && view.note.kind === "vault" && relIsUnder(view.note.rel, rel)) {
+        view = { type: "note", note: vaultNote(next + view.note.rel.slice(rel.length)) };
+        set({ view });
       }
-    } catch (err) {
-      oops(err);
     }
+    get().expandTo(moved[0][1]);
+    reportRewrites({ files: [...rewritten] });
+    if (moved.length > 1) toast(t("tree.movedMany", { count: moved.length }));
   },
 
-  deleteEntry: async (rel) => {
-    try {
-      await ipc.deleteEntry(rel);
-      const { view } = get();
-      await get().refreshTree();
-      const gone = (r: string) => relIsUnder(r, rel);
-      const goneTab = (note: TabRef) =>
-        note.kind === "vault" && gone(note.rel);
-      set({ recentNotes: get().recentNotes.filter((r) => !gone(r)) });
-      dropPinned(set, get, rel);
+  deleteEntry: (rel) => get().deleteEntries([rel]),
 
-      // Drop affected tabs; if the active note went with them, activate the
-      // nearest surviving tab to its right (else the last one standing).
-      const before = useTabs.getState().tabs;
-      useTabs.getState().removeUnder(rel);
-      if (
-        view?.type === "note" &&
-        view.note.kind === "vault" &&
-        gone(view.note.rel)
-      ) {
-        const index = before.findIndex((tab) => sameTab(tab, view.note));
-        const right = before.slice(index + 1).find((tab) => !goneTab(tab));
-        const survivors = before.filter((tab) => !goneTab(tab));
-        const next = right ?? survivors[survivors.length - 1] ?? null;
-        get().setView(next ? viewOfTab(next) : null);
+  deleteEntries: async (rels) => {
+    const gone: string[] = [];
+    for (const rel of topLevelRels(rels)) {
+      try {
+        await ipc.deleteEntry(rel);
+        gone.push(rel);
+      } catch (err) {
+        oops(err);
       }
-      toast(t("toast.movedToTrash"), {
-        description: rel.split("/").pop()?.replace(/\.md$/, ""),
-      });
-    } catch (err) {
-      oops(err);
+    }
+    if (gone.length === 0) return;
+    const { view } = get();
+    await get().refreshTree();
+    const isGone = (r: string) => gone.some((rel) => relIsUnder(r, rel));
+    const goneTab = (note: TabRef) => note.kind === "vault" && isGone(note.rel);
+    set({ recentNotes: get().recentNotes.filter((r) => !isGone(r)) });
+    for (const rel of gone) dropPinned(set, get, rel);
+
+    // Drop affected tabs; if the active note went with them, activate the
+    // nearest surviving tab to its right (else the last one standing).
+    const before = useTabs.getState().tabs;
+    for (const rel of gone) useTabs.getState().removeUnder(rel);
+    if (view?.type === "note" && view.note.kind === "vault" && isGone(view.note.rel)) {
+      const index = before.findIndex((tab) => sameTab(tab, view.note));
+      const right = before.slice(index + 1).find((tab) => !goneTab(tab));
+      const survivors = before.filter((tab) => !goneTab(tab));
+      const next = right ?? survivors[survivors.length - 1] ?? null;
+      get().setView(next ? viewOfTab(next) : null);
+    }
+    if (gone.length === 1) {
+      toast(t("toast.movedToTrash"), { description: gone[0].split("/").pop()?.replace(/\.md$/, "") });
+    } else {
+      toast(t("tree.trashedMany", { count: gone.length }));
     }
   },
 

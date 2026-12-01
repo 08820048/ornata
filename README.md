@@ -26,7 +26,7 @@ The same installers, with checksums, are attached to each version on [GitHub Rel
 ## Features
 
 - **WYSIWYG markdown editor** — write in a rich editor, saved as clean markdown on disk
-- **Folders & subfolders** — organize notes in real, Finder-visible folders
+- **Folders & subfolders** — organize notes in real, Finder-visible folders; drag to move, or select several (⌘/⇧-click) to move or trash at once
 - **Library** — browse the vault as cards: folders that show the notes inside them, and notes as miniatures of how they begin
 - **⌘K command palette** — jump to any note or folder instantly
 - **Instant search** — title + content, ranked, in milliseconds; a search panel (⌘⇧K) lists every matching line by note, narrowed by folder or tag
