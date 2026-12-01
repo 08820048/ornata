@@ -3,6 +3,7 @@ import type { Node as PmNode } from "@tiptap/pm/model";
 import { Plugin, PluginKey, TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state";
 import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
 import { touchedBlocks, inside } from "./incremental";
+import { glideToPos } from "@/lib/glide";
 
 /** A `[^id]` in running text. */
 export interface FootnoteRef {
@@ -259,9 +260,8 @@ function jump(view: EditorView, event: MouseEvent) {
     : notes.refs.find((note) => note.id === id);
   if (!target) return false;
   event.preventDefault();
-  view.dispatch(
-    view.state.tr.setSelection(TextSelection.create(view.state.doc, target.to)).scrollIntoView(),
-  );
+  view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, target.to)));
+  glideToPos(view, target.to);
   view.focus();
   return true;
 }

@@ -1,3 +1,4 @@
+import { glideIntoView } from "@/lib/glide";
 import { track } from "@/lib/usage";
 import type { Editor } from "@tiptap/react";
 import { NOTES_CHANGED } from "@/lib/vaultEvents";
@@ -505,13 +506,7 @@ export function useNoteContentEffects({
       if (!editor) return;
       const heading = outlineHeadingElements(editor)[index];
       if (!heading) return;
-      const reduceMotion = window.matchMedia(
-        "(prefers-reduced-motion: reduce)",
-      ).matches;
-      heading.scrollIntoView({
-        behavior: reduceMotion ? "auto" : "smooth",
-        block: "start",
-      });
+      glideIntoView(heading, "start", 24);
       setActiveOutlineKey(outlineItems[index]?.key ?? null);
     },
     [editor, outlineItems, setActiveOutlineKey],

@@ -1,4 +1,5 @@
 import type { Editor } from "@tiptap/core";
+import { glideIntoView } from "@/lib/glide";
 
 const FLASH_MS = 1600;
 
@@ -28,7 +29,7 @@ export function revealHeading(editor: Editor, heading: string): boolean {
   // unrelated longer heading when the fragment is a prefix of it.
   const el = headings.find((el) => normalize(el.textContent ?? "") === target);
   if (!el) return false;
-  el.scrollIntoView({ block: "start" });
+  glideIntoView(el, "start", 24);
   el.classList.remove("reveal-flash");
   void el.offsetWidth;
   el.classList.add("reveal-flash");
@@ -55,7 +56,7 @@ export function revealText(editor: Editor, text: string): boolean {
     if (found === -1) continue;
     const dom = editor.view.nodeDOM(found);
     if (!(dom instanceof HTMLElement)) return false;
-    dom.scrollIntoView({ block: "center" });
+    glideIntoView(dom, "center");
     dom.classList.remove("reveal-flash");
     // Restart the animation if the same block is revealed twice in a row.
     void dom.offsetWidth;

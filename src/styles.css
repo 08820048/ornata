@@ -102,6 +102,19 @@
 }
 
 :root {
+    /* Motion: one language for everything that moves (src/lib/ease.ts has
+       the springs). A duration by how much moves — a press, tint or hover; a
+       control; a panel, popover or fold; the scene — and a curve by what
+       moves: what fades, tints or grows in place glides (never past its end);
+       what travels settles (a touch past its place and back). What appears
+       answers at once; what leaves goes gently. */
+    --motion-quick: 90ms;
+    --motion-normal: 200ms;
+    --motion-panel: 280ms;
+    --motion-scene: 420ms;
+    --ease-glide: cubic-bezier(0.215, 0.61, 0.355, 1);
+    --ease-settle: cubic-bezier(0.34, 1.3, 0.64, 1);
+
     --bg: #ffffff;
     --panel: #f9f9fa;
     --sunken: #e9e9e6;
@@ -633,14 +646,17 @@ body {
     fill: var(--caret);
     fill-opacity: var(--caret-opacity);
     filter: var(--caret-glow);
-    animation: ornata-caret-blink 1.06s steps(1, end) infinite;
+    /* The caret breathes instead of blinking: solid for a moment after every
+       move or keystroke (the animation restarts whenever data-moving flips
+       back), then a slow, even fade out and in. */
+    animation: ornata-caret-breathe 1.2s ease-in-out 0.45s infinite;
 }
 /* Solid while moving so the caret doesn't fade mid-flight. */
 .cursor-motion[data-moving="true"] path {
     animation: none;
     opacity: 1;
 }
-@keyframes ornata-caret-blink {
+@keyframes ornata-caret-breathe {
     0%,
     100% {
         opacity: 1;
@@ -2212,4 +2228,32 @@ kbd,
 }
 .settings-results:has([data-setting-row]) + .settings-empty {
     display: none;
+}
+
+/* ---------- hover: quick in, gentle out ---------- */
+/* A tint answers the pointer in --motion-quick and lets go over
+   --motion-normal, so sweeping down a list leaves a soft trail instead of a
+   flicker. On every colour transition (Tailwind's transition-colors, which
+   the hover tints use); unlayered, so it outranks the duration utilities.
+   Plain class selectors: an attribute-substring match here made every style
+   recalculation slower. */
+.transition-colors {
+    transition-duration: var(--motion-normal);
+    transition-timing-function: var(--ease-glide);
+}
+.transition-colors:hover {
+    transition-duration: var(--motion-quick);
+}
+@media (prefers-reduced-motion: reduce) {
+    .transition-colors,
+    .transition-colors:hover {
+        transition-duration: 0ms;
+    }
+}
+
+/* ---------- theme change: one crossfade (lib/theme.ts) ---------- */
+::view-transition-old(root),
+::view-transition-new(root) {
+    animation-duration: 360ms;
+    animation-timing-function: var(--ease-glide);
 }

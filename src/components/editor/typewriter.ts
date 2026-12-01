@@ -1,6 +1,7 @@
 import { Extension } from "@tiptap/core";
 import { Plugin, PluginKey, type EditorState } from "@tiptap/pm/state";
 import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
+import { glideScroll, stopGlide } from "@/lib/glide";
 
 /**
  * Two writing aids that can be on together or apart, switched from React
@@ -24,7 +25,8 @@ const OFF: TypewriterState = { center: false, dim: false };
 export const typewriterKey = new PluginKey<TypewriterState>("typewriter");
 
 const LIST_ITEMS = new Set(["listItem", "taskItem"]);
-const SCROLL_MS = 140;
+/** How long the page takes to bring the caret's line to the middle (s). */
+const SCROLL_SETTLE = 0.18;
 
 export function setTypewriter(view: EditorView, next: TypewriterState) {
   const now = typewriterKey.getState(view.state) ?? OFF;
@@ -74,7 +76,7 @@ export function centeredScrollTop(
 }
 
 class TypewriterView {
-  private frame = 0;
+  private root: HTMLElement | null = null;
 
   constructor(
     private view: EditorView,
@@ -102,21 +104,15 @@ class TypewriterView {
       return;
     }
     const box = root.getBoundingClientRect();
-    const from = root.scrollTop;
-    const to = centeredScrollTop(caret, { top: box.top, height: box.height, scrollTop: from });
-    cancelAnimationFrame(this.frame);
-    if (Math.abs(to - from) < 2) return;
-    const started = performance.now();
-    const step = (now: number) => {
-      const t = Math.min(1, (now - started) / SCROLL_MS);
-      root.scrollTop = from + (to - from) * (1 - (1 - t) ** 3);
-      if (t < 1) this.frame = requestAnimationFrame(step);
-    };
-    this.frame = requestAnimationFrame(step);
+    const to = centeredScrollTop(caret, { top: box.top, height: box.height, scrollTop: root.scrollTop });
+    this.root = root;
+    // A spring, not a tween: a held arrow key retargets it every keystroke,
+    // and it carries on at the speed it has instead of starting over.
+    glideScroll(root, to, SCROLL_SETTLE);
   }
 
   destroy() {
-    cancelAnimationFrame(this.frame);
+    if (this.root) stopGlide(this.root);
   }
 }
 

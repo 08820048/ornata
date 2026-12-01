@@ -11,6 +11,32 @@ export interface Palettes {
 let palettes: Palettes = { light: "default", dark: "default" };
 let isDark = false;
 
+/** The page's first moments: the cached theme paints, then the config read
+ *  confirms it. Nothing animates until the window has settled. */
+const SETTLED_AFTER_MS = 1500;
+const loadedAt = typeof performance !== "undefined" ? performance.now() : 0;
+
+/**
+ * Run a colour change as one crossfade across the window (~360ms, styles.css
+ * `::view-transition-*`), so a theme or palette switch eases over instead of
+ * snapping. Callers only come here when the colours really change. It runs
+ * only once the window is showing and settled, motion is allowed, and the
+ * WebView has view transitions; otherwise the change applies at once.
+ */
+function withColourTransition(change: () => void) {
+  const start = (document as Document & { startViewTransition?: (cb: () => void) => unknown }).startViewTransition;
+  const allowed =
+    typeof start === "function" &&
+    document.visibilityState === "visible" &&
+    performance.now() - loadedAt > SETTLED_AFTER_MS &&
+    !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!allowed) {
+    change();
+    return;
+  }
+  start.call(document, change);
+}
+
 /** Put the palette for the current mode on <html> (`data-palette`, absent for
  *  the default one). */
 function paintPalette() {
@@ -43,9 +69,17 @@ function paintTitleBar(theme: Theme) {
 export function applyTheme(theme: Theme) {
   const media = window.matchMedia("(prefers-color-scheme: dark)");
   const dark = theme === "dark" || (theme === "system" && media.matches);
+  const nextPalette = (dark ? palettes.dark : palettes.light) === "default" ? "" : dark ? palettes.dark : palettes.light;
+  const same =
+    document.documentElement.classList.contains("dark") === dark &&
+    (document.documentElement.dataset.palette ?? "") === nextPalette;
   isDark = dark;
-  document.documentElement.classList.toggle("dark", dark);
-  paintPalette();
+  const paint = () => {
+    document.documentElement.classList.toggle("dark", dark);
+    paintPalette();
+  };
+  if (same) paint();
+  else withColourTransition(paint);
   paintTitleBar(theme);
   try {
     localStorage.setItem(STORAGE_KEY, theme);
@@ -81,8 +115,11 @@ export function cachedTheme(): Theme {
 /** Choose the light- and dark-mode palettes; the one for the current mode is
  *  painted now, and both are mirrored to localStorage for first paint. */
 export function applyPalettes(next: Palettes) {
+  const id = isDark ? next.dark : next.light;
+  const same = (document.documentElement.dataset.palette ?? "") === (id === "default" ? "" : id);
   palettes = next;
-  paintPalette();
+  if (same) paintPalette();
+  else withColourTransition(paintPalette);
   try {
     localStorage.setItem(PALETTES_KEY, JSON.stringify(next));
   } catch {

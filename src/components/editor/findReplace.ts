@@ -1,3 +1,4 @@
+import { glideToPos } from "@/lib/glide";
 import type { Editor } from "@tiptap/core";
 import { Extension } from "@tiptap/core";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
@@ -110,7 +111,7 @@ export function gotoMatch(
   dispatchFind(editor.view, { index: wrapped });
   const match = value.matches[wrapped];
   editor.commands.setTextSelection({ from: match.from, to: match.to });
-  editor.commands.scrollIntoView();
+  glideToPos(editor.view, match.from);
 }
 
 export function replaceCurrent(editor: Editor, replacement: string) {
