@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { Slice } from "@tiptap/pm/model";
 import { imageFileFromDataTransfer, insertImageFile } from "./insertImage";
 import { CursorMotion } from "./cursorMotion";
+import { SelectionMotion } from "./selectionMotion";
 import { createExtensions } from "./extensions";
 import { parseMarkdownSlice } from "./markdownPaste";
 import { TextSelection } from "@tiptap/pm/state";
@@ -75,6 +76,7 @@ export function useNoteEditor({
   const setSaveState = useUi((s) => s.setSaveState);
   const editorRef = useRef<Editor | null>(null);
   const motionRef = useRef<CursorMotion | null>(null);
+  const selectionRef = useRef<SelectionMotion | null>(null);
 
   const assetRoot = noteAssetRoot(vaultRoot, note);
   const extensions = useMemo(() => createExtensions(assetRoot), [assetRoot]);
@@ -220,6 +222,7 @@ export function useNoteEditor({
         // `sync(forceSnap)` — programmatic content swaps snap rather than
         // animating the caret across two unrelated notes.
         motionRef.current?.sync(swapping.current);
+        selectionRef.current?.sync(swapping.current);
       },
       onUpdate({ editor: updated }) {
         if (swapping.current) return;
@@ -271,9 +274,15 @@ export function useNoteEditor({
     const motion = new CursorMotion(view, container, { enabled: true });
     motionRef.current = motion;
     motion.sync(true);
+    // The selection moves with the caret: same setting, same layer.
+    const selection = new SelectionMotion(view, container);
+    selectionRef.current = selection;
+    selection.sync(true);
     return () => {
       motion.destroy();
       motionRef.current = null;
+      selection.destroy();
+      selectionRef.current = null;
     };
   }, [editor, motionEnabled, pageRef]);
 

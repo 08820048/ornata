@@ -21,6 +21,7 @@ import { MathBlock, MathInline } from "./Mathematics";
 import { StarTask } from "./starTask";
 import { BrokenLinks } from "./brokenLinks";
 import { HeadingFold } from "./headingFold";
+import { HeadingGrow } from "./headingGrow";
 import { MoveBlock } from "./moveBlock";
 import { FindReplace } from "./findReplace";
 import { SlashHighlight } from "./slashHighlight";
@@ -128,6 +129,7 @@ export function createExtensions(assetRoot: string) {
     WikiLink,
     BrokenLinks,
     HeadingFold,
+    HeadingGrow,
     BlockPlus,
     TableHandles,
     CalloutView,

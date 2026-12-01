@@ -623,15 +623,18 @@ body {
 .prose-note.caret-hidden {
     caret-color: transparent;
 }
-/* Empty container React never touches; CursorMotion appends an SVG into it. */
+/* Empty container React never touches; CursorMotion appends an SVG into it
+   and SelectionMotion its layer. No z-index here: the layer must not be a
+   stacking context of its own, or the selection could not blend with the
+   text under it. */
 .cursor-layer {
     position: absolute;
     inset: 0;
     pointer-events: none;
-    z-index: 3;
 }
 .cursor-motion {
     position: absolute;
+    z-index: 3;
     left: 0;
     top: 0;
     width: 100%;
@@ -669,6 +672,45 @@ body {
     .cursor-motion path {
         animation: none;
     }
+}
+
+/* ---------- selection motion (selectionMotion.ts) ---------- */
+/* Our strips replace the native highlight while they are shown. */
+.prose-note.selection-drawn ::selection {
+    background: transparent;
+}
+/* Drawn over the text, so it blends instead of covering it: multiplied on a
+   light page and screened on a dark one, it tints the paper and leaves the
+   ink as it was, like the native highlight (same colour as `.prose-note
+   ::selection`). */
+.selection-motion {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    mix-blend-mode: multiply;
+    opacity: 0;
+    transition: opacity 140ms var(--ease-glide);
+}
+.dark .selection-motion {
+    mix-blend-mode: screen;
+}
+.selection-motion[data-visible="true"] {
+    opacity: 1;
+    transition-duration: 160ms;
+}
+.selection-motion[data-instant] {
+    transition: none;
+}
+.selection-motion > div {
+    position: absolute;
+    left: 0;
+    top: 0;
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--accent) 30%, transparent);
+    transition: opacity 140ms var(--ease-glide);
+}
+.selection-motion > div[data-leaving] {
+    opacity: 0;
 }
 
 .prose-note p {

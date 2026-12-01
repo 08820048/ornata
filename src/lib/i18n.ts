@@ -182,7 +182,7 @@ const en = {
   "settings.typography.leading": "Line height",
   "settings.cursorAnimation": "Animated cursor",
   "settings.cursorAnimationDetail":
-    "Glide the caret smoothly as it moves. Adds a few redraws while moving.",
+    "Glide the caret and the selection smoothly as they move. Adds a few redraws while moving.",
   "settings.imageUpload": "Image upload",
   "settings.pdf": "PDF export",
   "settings.pdf.paper": "Paper size",
@@ -694,7 +694,7 @@ const zhCN = {
   "settings.typography.width.wide": "宽",
   "settings.typography.leading": "行高",
   "settings.cursorAnimation": "光标移动动画",
-  "settings.cursorAnimationDetail": "移动时光标平滑跟随，移动过程中会有少量额外重绘。",
+  "settings.cursorAnimationDetail": "光标和选区移动时平滑跟随，移动过程中会有少量额外重绘。",
   "settings.imageUpload": "图片上传",
   "settings.pdf": "PDF 导出",
   "settings.pdf.paper": "纸张大小",
