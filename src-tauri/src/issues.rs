@@ -421,7 +421,10 @@ pub fn claim_issue(
     rewrite(root, rel, line, text, forced, |task| {
         let rest: Vec<_> = task.text.split_whitespace().filter(|w| agent_token(w).is_none() && done_by_token(w).is_none() && !is_closing_stamp(w)).collect();
         (IssueStatus::Doing, Some(format!("{} +{name}", rest.join(" "))))
-    })
+    })?;
+    // From here until it is done, what this agent writes belongs to the task.
+    crate::agent_log::record_claim(root, &name, rel, &tokens(text).title);
+    Ok(())
 }
 
 /// Set the task's priority, or clear it with `None`: the `!level` token is

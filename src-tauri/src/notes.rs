@@ -33,6 +33,11 @@ fn write_note_with_history(root: &Path, rel: &str, content: &str, forced: bool) 
     let current = fs::read_to_string(&path).unwrap_or_default();
     crate::history::snapshot_note(root, rel, &current, forced)?;
     fs::write(path, content)?;
+    if forced {
+        // An empty note gets no snapshot: its "before" is nothing.
+        let before = if current.is_empty() { None } else { crate::history::newest(root, rel) };
+        crate::agent_log::record_write(root, rel, before);
+    }
     Ok(())
 }
 

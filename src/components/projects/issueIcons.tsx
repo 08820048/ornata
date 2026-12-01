@@ -102,11 +102,11 @@ export function AgentMark({ name, size = 12 }: { name: string; size?: number }) 
 }
 
 /** Shown on an issue an agent has claimed. */
-export function AgentBadge({ name, done }: { name: string; done?: boolean }) {
+export function AgentBadge({ name }: { name: string }) {
   const t = useT();
   return (
     <span
-      title={t(done ? "projects.agentDone" : "projects.agentWorking", { name })}
+      title={t("projects.agentWorking", { name })}
       className="flex shrink-0 items-center gap-1 rounded bg-sunken px-1.5 text-[11px] leading-[18px] text-muted"
     >
       <AgentMark name={name} />
@@ -124,10 +124,13 @@ export const IssueMeta = createContext<{
   stale: ReadonlySet<string>;
   release: (issue: Issue) => void;
   progress: ReadonlyMap<string, Progress>;
+  /** Open what the agent that finished a task changed for it (`AgentChanges`). */
+  showChanges: (issue: Issue) => void;
 }>({
   stale: new Set(),
   release: () => undefined,
   progress: new Map(),
+  showChanges: () => undefined,
 });
 
 export function useStale(issue: Issue) {
@@ -212,6 +215,28 @@ export function ClaimBadge({ issue }: { issue: Issue }) {
         <AgentMark name={issue.agent} />
       </span>
       {t("projects.claimStale")}
+    </button>
+  );
+}
+
+/** Who finished a task; a click shows what it changed for it. */
+export function DoneBadge({ issue }: { issue: Issue }) {
+  const t = useT();
+  const { showChanges } = useContext(IssueMeta);
+  if (!issue.doneBy) return null;
+  return (
+    <button
+      type="button"
+      title={t("projects.changesHint", { name: issue.doneBy })}
+      onClick={(event) => {
+        event.stopPropagation();
+        showChanges(issue);
+      }}
+      onPointerDown={(event) => event.stopPropagation()}
+      className="press flex shrink-0 items-center gap-1 rounded bg-sunken px-1.5 text-[11px] leading-[18px] text-muted transition-colors hover:text-ink"
+    >
+      <AgentMark name={issue.doneBy} />
+      {issue.doneBy}
     </button>
   );
 }

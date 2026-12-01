@@ -20,7 +20,7 @@ import { columnIssues, priorityRank } from "@/lib/issueOrder";
 import type { Issue, IssueStatus } from "@/lib/types";
 import { cx } from "@/lib/utils";
 import { useT } from "@/stores/locale";
-import { AgentBadge, ClaimBadge, PriorityIcon, STATUSES, StampLabel, StatusIcon, SubtaskProgress, openIssue, useIsCursor, useStale } from "./issueIcons";
+import { ClaimBadge, DoneBadge, PriorityIcon, STATUSES, StampLabel, StatusIcon, SubtaskProgress, openIssue, useIsCursor, useStale } from "./issueIcons";
 
 const keyOf = (issue: Issue) => `${issue.rel}:${issue.line}`;
 
@@ -240,7 +240,7 @@ function Card({ issue, overlay }: { issue: Issue; overlay?: boolean }) {
         <span className="min-w-0 flex-1 truncate">{where}</span>
         <SubtaskProgress issue={issue} />
         <ClaimBadge issue={issue} />
-        {issue.doneBy && <AgentBadge name={issue.doneBy} done />}
+        <DoneBadge issue={issue} />
         {issue.tags.slice(0, 2).map((tag) => (
           <span key={tag} className="shrink-0 rounded bg-sunken px-1.5 leading-[16px] text-muted">
             #{tag}

@@ -437,6 +437,19 @@ pub async fn note_backlinks(state: State<'_, AppState>, rel: String) -> AppResul
     off_main(move || backlinks::backlinks(&root, &rel)).await
 }
 
+/// What the agent that finished a task changed while it worked on it.
+#[tauri::command]
+pub async fn task_changes(
+    state: State<'_, AppState>,
+    agent: String,
+    rel: String,
+    title: String,
+    closed_ms: i64,
+) -> AppResult<Option<Vec<crate::agent_log::TaskChange>>> {
+    let root = state.root()?;
+    off_main(move || crate::agent_log::task_changes(&root, &agent, &rel, &title, closed_ms)).await
+}
+
 #[tauri::command]
 pub async fn unlinked_mentions(state: State<'_, AppState>, rel: String) -> AppResult<Vec<Mention>> {
     let root = state.root()?;

@@ -1,5 +1,5 @@
-import { expect, test } from "bun:test";
-import { diffLines } from "../src/lib/diff";
+import { describe, expect, test } from "bun:test";
+import { diffLines, foldUnchanged } from "../src/lib/diff";
 
 const kinds = (rows: { kind: string }[]) => rows.map((r) => r.kind);
 
@@ -44,4 +44,20 @@ test("oversized middles fall back to a whole-block replace", () => {
   expect(rows[1]).toEqual({ kind: "del", text: "line0" });
   expect(rows.at(-3)).toEqual({ kind: "del", text: "line1499" });
   expect(rows.filter((r) => r.kind === "add")).toEqual([{ kind: "add", text: "changed" }]);
+});
+
+describe("foldUnchanged", () => {
+  test("keeps the change with its context and folds the rest", () => {
+    const before = Array.from({ length: 20 }, (_, i) => `l${i}`).join("\n");
+    const after = before.replace("l10", "changed");
+    const folded = foldUnchanged(diffLines(before, after), 2);
+    expect(folded[0]).toEqual({ kind: "skip", count: 8 });
+    expect(folded.slice(1, 7).map((r) => r.kind)).toEqual(["same", "same", "del", "add", "same", "same"]);
+    expect(folded[7]).toEqual({ kind: "skip", count: 7 });
+  });
+
+  test("no change folds to one skip; nothing stays nothing", () => {
+    expect(foldUnchanged(diffLines("a\nb", "a\nb"))).toEqual([{ kind: "skip", count: 2 }]);
+    expect(foldUnchanged([])).toEqual([]);
+  });
 });

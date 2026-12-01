@@ -22,3 +22,14 @@ export function shownStamp(issue: Issue): string | null {
   const ended = issue.status === "done" || issue.status === "canceled";
   return (ended ? issue.closed : null) ?? issue.created;
 }
+
+/**
+ * A stamp as local Unix millis: `2026-10-26T14:30` at that minute's end (it
+ * was cut to the minute), a bare day at its last minute. `null` if unreadable.
+ */
+export function stampEndMs(stamp: string): number | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?$/.exec(stamp);
+  if (!m) return null;
+  const [, y, mo, d, h = "23", mi = "59"] = m;
+  return new Date(Number(y), Number(mo) - 1, Number(d), Number(h), Number(mi), 59, 999).getTime();
+}

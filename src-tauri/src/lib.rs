@@ -1,3 +1,4 @@
+mod agent_log;
 mod app_data;
 mod agent_docs;
 mod agent_tools;
@@ -133,6 +134,7 @@ pub fn run() {
             commands::search_vault,
             commands::note_backlinks,
             commands::unlinked_mentions,
+            commands::task_changes,
             commands::link_mention,
             commands::open_tasks,
             commands::complete_task,

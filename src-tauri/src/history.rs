@@ -159,6 +159,11 @@ fn prune(dir: &Path, keep: usize) {
     }
 }
 
+/// Timestamp of `rel`'s newest snapshot, if it has one.
+pub fn newest(root: &Path, rel: &str) -> Option<i64> {
+    newest_snapshot(&history_dir(root, rel))
+}
+
 /// Snapshots for `rel`, newest first.
 pub fn list_snapshots(root: &Path, rel: &str) -> Vec<SnapshotMeta> {
     let dir = history_dir(root, rel);

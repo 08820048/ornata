@@ -35,6 +35,7 @@ import type {
   Theme,
   TreeNode,
   VaultSnapshot,
+  TaskChange,
 } from "./types";
 
 interface ErrorPayload {
@@ -211,6 +212,8 @@ export const ipc = {
   setOpeningNotes: (keys: string[]) => call<void>("set_opening_notes", { keys }),
   takeCrashedNotes: () => call<string[]>("take_crashed_notes"),
   agentsOnline: () => call<string[]>("agents_online"),
+  taskChanges: (agent: string, rel: string, title: string, closedMs: number) =>
+    call<TaskChange[] | null>("task_changes", { agent, rel, title, closedMs }),
   getParagraphFocus: () => call<boolean>("get_paragraph_focus"),
   setParagraphFocus: (enabled: boolean) => call<void>("set_paragraph_focus", { enabled }),
   getTypewriterScroll: () => call<boolean>("get_typewriter_scroll"),

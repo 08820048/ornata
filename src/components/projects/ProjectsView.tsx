@@ -20,8 +20,9 @@ import { cx } from "@/lib/utils";
 import { useT } from "@/stores/locale";
 import { useProjects } from "@/stores/projects";
 import { useVault } from "@/stores/vault";
+import { AgentChanges } from "./AgentChanges";
 import { BoardView, NewCard } from "./BoardView";
-import { AgentBadge, ClaimBadge, PRIORITIES, PRIORITY_ICONS, PriorityIcon, STATUSES, STATUS_ICONS, IssueCursor, IssueMeta, SubtaskProgress, StampLabel, StatusIcon, createCursorStore, nextStatus, openIssue, useIsCursor, useStale } from "./issueIcons";
+import { ClaimBadge, DoneBadge, PRIORITIES, PRIORITY_ICONS, PriorityIcon, STATUSES, STATUS_ICONS, IssueCursor, IssueMeta, SubtaskProgress, StampLabel, StatusIcon, createCursorStore, nextStatus, openIssue, useIsCursor, useStale } from "./issueIcons";
 
 type Filter = "open" | "all";
 
@@ -211,8 +212,9 @@ export function ProjectsView({ active }: { active: boolean }) {
     return staleClaims(issues, online.names, (rel) => modified.get(rel), online.at);
   }, [claimed, online, issues, tree]);
   const progress = useMemo(() => subtaskProgress(issues ?? []), [issues]);
+  const [changesFor, setChangesFor] = useState<Issue | null>(null);
   const meta = useMemo(
-    () => ({ stale, progress, release: (issue: Issue) => void setStatus(issue, "todo") }),
+    () => ({ stale, progress, release: (issue: Issue) => void setStatus(issue, "todo"), showChanges: setChangesFor }),
     // setStatus only reads state through setters and the issue it is given.
     [stale, progress],
   );
@@ -425,7 +427,8 @@ export function ProjectsView({ active }: { active: boolean }) {
             ]}
           />
         )}
-      </div>
+        {changesFor && <AgentChanges issue={changesFor} onClose={() => setChangesFor(null)} />}
+    </div>
     </IssueMeta.Provider>
     </IssueCursor.Provider>
   );
@@ -507,7 +510,7 @@ function IssueRow({
         )}
         <SubtaskProgress issue={issue} />
         <ClaimBadge issue={issue} />
-        {issue.doneBy && <AgentBadge name={issue.doneBy} done />}
+        <DoneBadge issue={issue} />
         {issue.tags.map((tag) => (
           <span key={tag} className="shrink-0 rounded bg-sunken px-1.5 text-[11px] leading-[18px] text-muted">
             #{tag}

@@ -220,6 +220,13 @@ export type IssueStatus = "todo" | "doing" | "done" | "canceled";
 export type IssuePriority = "urgent" | "high" | "medium" | "low";
 
 /** One task line of a project note (Rust `issues::Issue`). */
+/** A note an agent changed for a task, before and after (`agent_log.rs`); `null` = pruned from history. */
+export interface TaskChange {
+  rel: string;
+  before: string | null;
+  after: string | null;
+}
+
 export interface Issue {
   rel: string;
   line: number;

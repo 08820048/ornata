@@ -69,3 +69,33 @@ export function diffLines(before: string, after: string, maxMiddle = 1200): Diff
   rows.push(...a.slice(endA).map(same));
   return rows;
 }
+
+export type FoldedRow = DiffRow | { kind: "skip"; count: number };
+
+/**
+ * The changed rows with `context` unchanged rows around each run; longer
+ * unchanged stretches become one `skip` row, so a small edit in a long note
+ * renders a few lines, not the whole note.
+ */
+export function foldUnchanged(rows: DiffRow[], context = 3): FoldedRow[] {
+  const keep = new Uint8Array(rows.length);
+  rows.forEach((row, index) => {
+    if (row.kind === "same") return;
+    const from = Math.max(0, index - context);
+    const to = Math.min(rows.length - 1, index + context);
+    for (let i = from; i <= to; i += 1) keep[i] = 1;
+  });
+  const out: FoldedRow[] = [];
+  let skipped = 0;
+  rows.forEach((row, index) => {
+    if (keep[index]) {
+      if (skipped) out.push({ kind: "skip", count: skipped });
+      skipped = 0;
+      out.push(row);
+    } else {
+      skipped += 1;
+    }
+  });
+  if (skipped) out.push({ kind: "skip", count: skipped });
+  return out;
+}

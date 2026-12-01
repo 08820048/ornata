@@ -104,7 +104,8 @@ pub(super) fn handle(root: &Path, level: Level, client: &str, message: &Value) -
                 crate::usage::record(&format!("tool:{name}"));
                 crate::usage::record(&format!("client:{}", crate::usage::slug(client)));
             }
-            let (text, is_error) = match call(root, level, name, &args) {
+            let outcome = crate::agent_log::as_agent(if client.is_empty() { "agent" } else { client }, || call(root, level, name, &args));
+            let (text, is_error) = match outcome {
                 Ok(value) => (serde_json::to_string_pretty(&value).unwrap_or_default(), false),
                 Err(err) => (err.to_string(), true),
             };
