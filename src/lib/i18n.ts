@@ -1065,8 +1065,10 @@ export function translate(
   params: MessageParams = {},
 ) {
   return keyLabel(
-    messages[language][key].replace(/\{(\w+)\}/g, (_, name: string) =>
-      String(params[name] ?? `{${name}}`),
-    ),
+    // `{name}` and `{{name}}` are both placeholders (the strings use both).
+    messages[language][key].replace(/\{\{(\w+)\}\}|\{(\w+)\}/g, (whole, double?: string, single?: string) => {
+      const name = (double ?? single) as string;
+      return name in params ? String(params[name]) : whole;
+    }),
   );
 }
