@@ -19,6 +19,7 @@ import { CodeBlockWithCopy } from "./CodeBlock";
 import { CodeFold } from "./codeFold";
 import { MathBlock, MathInline } from "./Mathematics";
 import { StarTask } from "./starTask";
+import { TaskTokens } from "./taskTokens";
 import { BrokenLinks } from "./brokenLinks";
 import { HeadingFold } from "./headingFold";
 import { HeadingGrow } from "./headingGrow";
@@ -121,6 +122,7 @@ export function createExtensions(assetRoot: string) {
     TaskItemStatus.configure({ nested: true }),
     StarTask,
     TaskStatusInput,
+    TaskTokens,
     Table.configure({ resizable: false }),
     TableRow,
     TableHeader,

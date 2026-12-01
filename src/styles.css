@@ -2192,6 +2192,14 @@ kbd,
     border-top: 1px solid var(--line);
 }
 
+/* The rest of a `!priority` / `@date` token being typed in a task (Tab takes it). */
+.task-token-ghost {
+    color: var(--faint);
+    pointer-events: none;
+    user-select: none;
+    white-space: pre;
+}
+
 /* The projects tab's keyboard cursor: the row or card inverted, like every
    other selected row. Its parts colour themselves (faint dates, sunken
    chips), so they are folded into the inverted ink here. */
