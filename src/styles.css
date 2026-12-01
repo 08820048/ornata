@@ -2192,6 +2192,28 @@ kbd,
     border-top: 1px solid var(--line);
 }
 
+/* The projects tab's keyboard cursor: the row or card inverted, like every
+   other selected row. Its parts colour themselves (faint dates, sunken
+   chips), so they are folded into the inverted ink here. */
+.issue-cursor,
+.issue-cursor:hover {
+    background: var(--invert) !important;
+    border-color: var(--invert) !important;
+    color: var(--invert-ink);
+}
+
+.issue-cursor * {
+    color: inherit !important;
+}
+
+.issue-cursor .bg-sunken {
+    background: color-mix(in srgb, var(--invert-ink) 16%, transparent) !important;
+}
+
+.issue-cursor .border-line {
+    border-color: color-mix(in srgb, var(--invert-ink) 40%, transparent) !important;
+}
+
 /* The folder: back plate, papers, frosted front. */
 .library-folder-back-top {
     stop-color: var(--ink);

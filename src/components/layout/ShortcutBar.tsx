@@ -25,7 +25,13 @@ export function ShortcutBar() {
   const view = useVault((s) => s.view);
   if (focusMode) return null;
 
-  const context: BarContext = !view ? "empty" : view.type === "note" ? "note" : "graph";
+  const context: BarContext = !view
+    ? "empty"
+    : view.type === "note"
+      ? "note"
+      : view.type === "projects"
+        ? "projects"
+        : "graph";
 
   return (
     <footer

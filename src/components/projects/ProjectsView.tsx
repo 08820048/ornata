@@ -1,5 +1,5 @@
 import { track } from "@/lib/usage";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { IconCircleOff, IconClipboardCopy, IconFileText, IconFileArrowRight, IconLayoutKanban, IconList, IconNotes, IconPlus } from "@tabler/icons-react";
 import { openNoteAt } from "@/components/editor/NoteBacklinks";
@@ -7,10 +7,11 @@ import { ContextMenu, type MenuPosition } from "@/components/ui/ContextMenu";
 import { Tooltip } from "@/components/ui/Tooltip";
 import { parseInline } from "@/lib/inlineMarkdown";
 import { ipc } from "@/lib/ipc";
-import { hrefToRel } from "@/lib/noteLinks";
 import { agentBrief, issuePage } from "@/lib/agentBrief";
 import { isPromoted, promoteIssue } from "@/lib/promoteIssue";
-import { staleClaims } from "@/lib/staleClaims";
+import { stepCursor, type NavMove } from "@/lib/issueNav";
+import { columnIssues } from "@/lib/issueOrder";
+import { issueKey, staleClaims } from "@/lib/staleClaims";
 import { flattenNotes } from "@/lib/tree";
 import { NOTES_CHANGED, notifyNotesChanged } from "@/lib/vaultEvents";
 import type { Issue, IssuePriority, IssueStatus } from "@/lib/types";
@@ -19,7 +20,7 @@ import { useT } from "@/stores/locale";
 import { useProjects } from "@/stores/projects";
 import { useVault } from "@/stores/vault";
 import { BoardView, NewCard } from "./BoardView";
-import { AgentBadge, ClaimBadge, PRIORITIES, PRIORITY_ICONS, PriorityIcon, STATUSES, STATUS_ICONS, StaleClaims, StampLabel, StatusIcon, nextStatus, useStale } from "./issueIcons";
+import { AgentBadge, ClaimBadge, PRIORITIES, PRIORITY_ICONS, PriorityIcon, STATUSES, STATUS_ICONS, IssueCursor, StaleClaims, StampLabel, StatusIcon, createCursorStore, nextStatus, openIssue, useIsCursor, useStale } from "./issueIcons";
 
 type Filter = "open" | "all";
 
@@ -214,11 +215,84 @@ export function ProjectsView({ active }: { active: boolean }) {
     [stale],
   );
 
+  // Keyboard: j/k (↓/↑) move, h/l (←/→) change column on the board, space
+  // steps the status, 1–4 set the priority and 0 clears it, Enter opens,
+  // c adds a task, Esc lets go. Only while this tab shows and nothing that
+  // takes text has focus.
+  const [cursor] = useState(createCursorStore);
+  const [boardAdding, setBoardAdding] = useState<IssueStatus | null>(null);
+  useEffect(() => cursor.set(null), [cursor, selected, mode]);
+  const columns = useMemo(
+    () =>
+      mode === "board"
+        ? STATUSES.map((status) => columnIssues(issues ?? [], status).map(issueKey))
+        : [groups.flatMap((g) => g.issues.map(issueKey))],
+    [mode, issues, groups],
+  );
+  const keys = useRef({ columns, issues, setStatus, setPriority, menu });
+  keys.current = { columns, issues, setStatus, setPriority, menu };
+  useEffect(() => {
+    if (!active) return;
+    const scrollTo = (key: string | null) => {
+      if (!key) return;
+      document.querySelector(`[data-issue-key="${CSS.escape(key)}"]`)?.scrollIntoView({ block: "nearest" });
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.metaKey || event.ctrlKey || event.altKey || event.isComposing || event.defaultPrevented) return;
+      const el = document.activeElement as HTMLElement | null;
+      if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
+      const { columns, issues, setStatus, setPriority, menu } = keys.current;
+      if (menu || document.querySelector("[role=dialog]")) return;
+      const moves: Record<string, NavMove> = {
+        j: "down", ArrowDown: "down", k: "up", ArrowUp: "up",
+        h: "left", ArrowLeft: "left", l: "right", ArrowRight: "right",
+      };
+      const move = moves[event.key];
+      if (move) {
+        if ((move === "left" || move === "right") && columns.length === 1) return;
+        event.preventDefault();
+        const next = stepCursor(columns, cursor.get(), move);
+        cursor.set(next);
+        scrollTo(next);
+        return;
+      }
+      if (event.key === "Escape") {
+        if (cursor.get()) {
+          event.preventDefault();
+          cursor.set(null);
+        }
+        return;
+      }
+      if (event.key === "c") {
+        event.preventDefault();
+        const current = issues?.find((i) => issueKey(i) === cursor.get());
+        if (keys.current.columns.length > 1) setBoardAdding(current?.status ?? "todo");
+        else setAdding(true);
+        return;
+      }
+      const issue = issues?.find((i) => issueKey(i) === cursor.get());
+      if (!issue) return;
+      if (event.key === " ") {
+        event.preventDefault();
+        void setStatus(issue, nextStatus(issue.status));
+      } else if (event.key === "Enter") {
+        event.preventDefault();
+        openIssue(issue);
+      } else if (/^[0-4]$/.test(event.key)) {
+        event.preventDefault();
+        void setPriority(issue, event.key === "0" ? null : PRIORITIES[Number(event.key) - 1]);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [active, cursor]);
+
   if (!selected || !project) {
     return <Centered>{t("projects.pick")}</Centered>;
   }
 
   return (
+    <IssueCursor.Provider value={cursor}>
     <StaleClaims.Provider value={staleValue}>
       <div className="absolute inset-0 overflow-y-auto">
         <div className={cx("mx-auto w-full px-8 pb-16 pt-10", mode === "board" ? "max-w-[1180px]" : "max-w-[760px]")}>
@@ -297,7 +371,7 @@ export function ProjectsView({ active }: { active: boolean }) {
             <Empty text={t("projects.noIssues")} hint={t("projects.syntax")} />
           )}
           {!failed && issues && mode === "board" && (
-            <BoardView issues={issues} onStatus={setStatus} onMove={moveIssue} onAdd={addIssue} onMenu={(issue, at) => setMenu({ issue, at })} />
+            <BoardView issues={issues} onStatus={setStatus} onMove={moveIssue} onAdd={addIssue} onMenu={(issue, at) => setMenu({ issue, at })} adding={boardAdding} onAdding={setBoardAdding} />
           )}
           {mode === "list" && !failed && issues && issues.length > 0 && groups.length === 0 && (
             <Empty text={t("projects.allDone")} />
@@ -351,6 +425,7 @@ export function ProjectsView({ active }: { active: boolean }) {
         )}
       </div>
     </StaleClaims.Provider>
+    </IssueCursor.Provider>
   );
 }
 
@@ -365,12 +440,9 @@ function IssueRow({
 }) {
   const t = useT();
   const stale = useStale(issue);
+  const here = useIsCursor(issue);
   const closed = issue.status === "done" || issue.status === "canceled";
   const parts = parseInline(issue.title, issue.rel);
-  // A line that is just a link to a note (`- [ ] [Spec](spec.md)`) is an
-  // issue with its own page: open that page rather than the plan.
-  const linked = /^\[[^\]]+\]\(([^)\s]+)\)$/.exec(issue.title.trim());
-  const target = linked ? hrefToRel(linked[1]) : null;
   const menuAt = (event: React.MouseEvent) => {
     event.preventDefault();
     event.stopPropagation();
@@ -379,7 +451,12 @@ function IssueRow({
 
   return (
     <li
-      className={cx("group flex items-start gap-1 rounded-md transition-colors duration-100 hover:bg-hover", stale && "opacity-60")}
+      data-issue-key={issueKey(issue)}
+      className={cx(
+        "group flex items-start gap-1 rounded-md transition-colors duration-100 hover:bg-hover",
+        stale && "opacity-60",
+        here && "issue-cursor",
+      )}
       style={{ paddingLeft: issue.depth * 20 }}
       onContextMenu={menuAt}
     >
@@ -396,9 +473,7 @@ function IssueRow({
       </Tooltip>
       <button
         type="button"
-        onClick={() =>
-          target ? openNoteAt(target, target) : openNoteAt(issue.rel, issue.rel, issue.title)
-        }
+        onClick={() => openIssue(issue)}
         className="flex min-w-0 flex-1 items-center gap-2 py-1.5 pr-2 text-left"
       >
         <span

@@ -36,7 +36,16 @@ export const SHORTCUTS = {
   closeTab: { keys: [MOD, "W"], label: "settings.shortcut.closeTab" },
 } satisfies Record<string, Shortcut>;
 
-export type BarContext = "note" | "graph" | "empty";
+/** Single keys of the projects tab (`ProjectsView`), shown in the bar there. */
+export const PROJECT_KEYS = {
+  move: { keys: ["J", "K"], label: "projects.key.move" },
+  status: { keys: ["Space"], label: "projects.key.status" },
+  priority: { keys: ["1–4"], label: "projects.key.priority" },
+  open: { keys: ["↵"], label: "projects.key.open" },
+  add: { keys: ["C"], label: "projects.key.add" },
+} satisfies Record<string, Shortcut>;
+
+export type BarContext = "note" | "graph" | "projects" | "empty";
 
 const BAR: Record<BarContext, Shortcut[]> = {
   note: [
@@ -54,6 +63,15 @@ const BAR: Record<BarContext, Shortcut[]> = {
     SHORTCUTS.back,
     SHORTCUTS.sidebar,
     SHORTCUTS.closeTab,
+  ],
+  projects: [
+    PROJECT_KEYS.move,
+    PROJECT_KEYS.status,
+    PROJECT_KEYS.priority,
+    PROJECT_KEYS.open,
+    PROJECT_KEYS.add,
+    SHORTCUTS.palette,
+    SHORTCUTS.sidebar,
   ],
   empty: [SHORTCUTS.palette, SHORTCUTS.newNote, SHORTCUTS.dailyNote, SHORTCUTS.openFile],
 };

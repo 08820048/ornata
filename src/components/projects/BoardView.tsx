@@ -15,14 +15,12 @@ import {
   type DragOverEvent,
   type DragStartEvent,
 } from "@dnd-kit/core";
-import { openNoteAt } from "@/components/editor/NoteBacklinks";
 import { parseInline } from "@/lib/inlineMarkdown";
 import { columnIssues, priorityRank } from "@/lib/issueOrder";
-import { hrefToRel } from "@/lib/noteLinks";
 import type { Issue, IssueStatus } from "@/lib/types";
 import { cx } from "@/lib/utils";
 import { useT } from "@/stores/locale";
-import { AgentBadge, ClaimBadge, PriorityIcon, STATUSES, StampLabel, StatusIcon, useStale } from "./issueIcons";
+import { AgentBadge, ClaimBadge, PriorityIcon, STATUSES, StampLabel, StatusIcon, openIssue, useIsCursor, useStale } from "./issueIcons";
 
 const keyOf = (issue: Issue) => `${issue.rel}:${issue.line}`;
 
@@ -41,6 +39,8 @@ export function BoardView({
   onMove,
   onAdd,
   onMenu,
+  adding,
+  onAdding,
 }: {
   issues: Issue[];
   onStatus: (issue: Issue, status: IssueStatus) => void;
@@ -50,6 +50,9 @@ export function BoardView({
   onAdd: (status: IssueStatus, text: string) => Promise<boolean>;
   /** Right-click on a card: the same menu the list rows have. */
   onMenu: (issue: Issue, at: { x: number; y: number }) => void;
+  /** The column showing its new-card field, if any (the "+" or the `c` key). */
+  adding: IssueStatus | null;
+  onAdding: (status: IssueStatus | null) => void;
 }) {
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
   const [dragging, setDragging] = useState<Issue | null>(null);
@@ -98,6 +101,8 @@ export function BoardView({
             overId={overId}
             onAdd={onAdd}
             onMenu={onMenu}
+            adding={adding === status}
+            onAdding={(on) => onAdding(on ? status : null)}
           />
         ))}
       </div>
@@ -113,6 +118,8 @@ function Column({
   overId,
   onAdd,
   onMenu,
+  adding,
+  onAdding,
 }: {
   status: IssueStatus;
   issues: Issue[];
@@ -122,9 +129,10 @@ function Column({
   overId: string | null;
   onAdd: (status: IssueStatus, text: string) => Promise<boolean>;
   onMenu: (issue: Issue, at: { x: number; y: number }) => void;
+  adding: boolean;
+  onAdding: (on: boolean) => void;
 }) {
   const t = useT();
-  const [adding, setAdding] = useState(false);
   const { setNodeRef } = useDroppable({ id: status });
   return (
     <section
@@ -142,7 +150,7 @@ function Column({
           type="button"
           aria-label={t("projects.addTo", { status: t(`projects.status.${status}`) })}
           title={t("projects.addTo", { status: t(`projects.status.${status}`) })}
-          onClick={() => setAdding(true)}
+          onClick={() => onAdding(true)}
           className="press ml-auto grid h-5 w-5 place-items-center rounded text-faint transition-colors duration-100 hover:bg-hover hover:text-ink"
         >
           <IconPlus size={14} stroke={1.75} />
@@ -152,7 +160,7 @@ function Column({
         {adding && (
           <NewCard
             onSubmit={(text) => onAdd(status, text)}
-            onClose={() => setAdding(false)}
+            onClose={() => onAdding(false)}
           />
         )}
         {issues.map((issue) => (
@@ -198,20 +206,21 @@ function DraggableCard({
 
 function Card({ issue, overlay }: { issue: Issue; overlay?: boolean }) {
   const stale = useStale(issue);
+  const here = useIsCursor(issue) && !overlay;
   const closed = issue.status === "done" || issue.status === "canceled";
   const parts = parseInline(issue.title, issue.rel);
-  const linked = /^\[[^\]]+\]\(([^)\s]+)\)$/.exec(issue.title.trim());
-  const target = linked ? hrefToRel(linked[1]) : null;
   // Tasks.md / Backlog.md only hold lines added without a plan; their name says nothing about the task.
   const stem = issue.rel.replace(/\.md$/i, "").split("/").pop();
   const where = stem === "Tasks" || stem === "Backlog" ? "" : stem;
   return (
     <div
-      onClick={() => (target ? openNoteAt(target, target) : openNoteAt(issue.rel, issue.rel, issue.title))}
+      data-issue-key={overlay ? undefined : keyOf(issue)}
+      onClick={() => openIssue(issue)}
       className={cx(
         "min-w-0 cursor-pointer overflow-hidden rounded-md border border-line-soft bg-bg px-2.5 py-2 transition-colors duration-100 hover:border-line",
         overlay && "shadow-lg shadow-black/10",
         stale && "opacity-60",
+        here && "issue-cursor",
       )}
     >
       <div

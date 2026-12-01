@@ -13,7 +13,9 @@ import {
   IconRobot,
   type Icon as TablerIcon,
 } from "@tabler/icons-react";
-import { createContext, useContext } from "react";
+import { createContext, useCallback, useContext, useSyncExternalStore } from "react";
+import { openNoteAt } from "@/components/editor/NoteBacklinks";
+import { hrefToRel } from "@/lib/noteLinks";
 import { issueKey } from "@/lib/staleClaims";
 import { shownStamp, stampDay, stampText } from "@/lib/stamps";
 import { agentLogo, agentLogoArt } from "./agentLogos";
@@ -122,6 +124,42 @@ export function useStale(issue: Issue) {
 }
 
 /**
+ * The keyboard cursor of the projects tab, outside React state: a move
+ * re-renders the two rows whose answer to "is it me?" changed, not the view.
+ */
+export interface CursorStore {
+  get(): string | null;
+  set(key: string | null): void;
+  subscribe(listener: () => void): () => void;
+}
+
+export function createCursorStore(): CursorStore {
+  let value: string | null = null;
+  const listeners = new Set<() => void>();
+  return {
+    get: () => value,
+    set(key) {
+      if (key === value) return;
+      value = key;
+      for (const listener of listeners) listener();
+    },
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+  };
+}
+
+export const IssueCursor = createContext<CursorStore | null>(null);
+
+export function useIsCursor(issue: Issue) {
+  const store = useContext(IssueCursor);
+  const key = issueKey(issue);
+  const subscribe = useCallback((listener: () => void) => store?.subscribe(listener) ?? (() => undefined), [store]);
+  return useSyncExternalStore(subscribe, () => store?.get() === key);
+}
+
+/**
  * The claiming agent's badge; once the claim is left behind, a faded badge
  * that moves the task back to To do when clicked.
  */
@@ -168,4 +206,15 @@ export function StampLabel({ issue }: { issue: Issue }) {
       {stampDay(shown)}
     </span>
   );
+}
+
+/**
+ * Open an issue: a line that is just a link to a note (`- [ ] [Spec](spec.md)`)
+ * is an issue with its own page, so that page; otherwise the line in its note.
+ */
+export function openIssue(issue: Issue) {
+  const linked = /^\[[^\]]+\]\(([^)\s]+)\)$/.exec(issue.title.trim());
+  const target = linked ? hrefToRel(linked[1]) : null;
+  if (target) openNoteAt(target, target);
+  else openNoteAt(issue.rel, issue.rel, issue.title);
 }
