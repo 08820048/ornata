@@ -30,6 +30,7 @@ pub const FEATURES: &[&str] = &[
     "import",
     "paragraph_focus",
     "zoom",
+    "search_panel",
 ];
 
 /// `event` names: short, lower-case, no room for anything personal.

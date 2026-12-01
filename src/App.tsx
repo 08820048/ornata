@@ -15,6 +15,7 @@ import { toastExported } from "@/lib/exportToast";
 import type { ExternalNote } from "@/lib/types";
 import { activeDir, useVault } from "@/stores/vault";
 import { useUi } from "@/stores/ui";
+import { useSearch } from "@/stores/search";
 import { useTabs } from "@/stores/tabs";
 import { useUpdater } from "@/stores/updater";
 import { firstLaunch, t as translate, useLocale, useT } from "@/stores/locale";
@@ -265,6 +266,12 @@ export default function App() {
       } else if (event.shiftKey && event.key.toLowerCase() === "d") {
         event.preventDefault();
         vault.cycleTheme();
+      } else if (event.shiftKey && event.key.toLowerCase() === "k" && vault.status === "ready") {
+        event.preventDefault();
+        // Open the search panel, or close it when it already has the keyboard.
+        const search = useSearch.getState();
+        if (search.open && document.activeElement?.closest("[data-search-panel]")) search.close();
+        else search.show();
       } else if (event.key === "k") {
         event.preventDefault();
         ui.setPaletteOpen(!ui.paletteOpen);

@@ -49,7 +49,7 @@ mock.module("@tauri-apps/plugin-opener", () => ({
 mock.module("@tauri-apps/plugin-process", () => ({ relaunch: async () => undefined }));
 mock.module("@tauri-apps/plugin-updater", () => ({ check: async () => null }));
 
-let root: import("react-dom/client").Root;
+let root: import("react-dom/client").Root | undefined;
 let container: HTMLElement;
 const errors: unknown[] = [];
 
@@ -73,7 +73,18 @@ beforeAll(() => {
   delete (window.HTMLElement.prototype as { animate?: unknown }).animate;
 });
 
+/** Unmount the shell a test left mounted: a live one keeps reacting to the
+ *  shared stores after this file is done, into a DOM that is gone. */
+async function unmountShell() {
+  if (!root) return;
+  const { act } = await import("react");
+  const mounted = root;
+  root = undefined;
+  await act(async () => mounted.unmount());
+}
+
 afterAll(async () => {
+  await unmountShell();
   await GlobalRegistrator.unregister();
 });
 
@@ -92,12 +103,14 @@ async function mountShell() {
     name: "vault",
     tree: NOTES.map((rel) => ({ name: rel.replace(".md", ""), rel, kind: "note" as const, modifiedMs: 0 })),
   });
+  await unmountShell();
   container = document.createElement("div");
   container.style.height = "900px";
   document.body.appendChild(container);
-  root = createRoot(container);
+  const shell = createRoot(container);
+  root = shell;
   await act(async () => {
-    root.render(createElement(AppShell));
+    shell.render(createElement(AppShell));
   });
   return { act, useVault, useTabs, useUi, vaultNote };
 }
@@ -155,9 +168,7 @@ describe("AppShell smoke", () => {
     });
     expect(useUi.getState().focusMode).toBe(false);
 
-    await act(async () => {
-      root.unmount();
-    });
+    await unmountShell();
     expect(errors.filter(Boolean)).toEqual([]);
   });
 

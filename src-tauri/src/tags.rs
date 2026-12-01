@@ -79,7 +79,7 @@ fn collect(
 }
 
 /// Lowercased tags on one note, deduplicated.
-fn extract_tags(content: &str) -> Vec<String> {
+pub(crate) fn extract_tags(content: &str) -> Vec<String> {
     let mut tags: Vec<String> = Vec::new();
     let mut push = |tag: String| {
         let tag = tag.to_lowercase();

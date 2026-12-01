@@ -20,7 +20,8 @@ export type UsageEvent =
   | "export_copy"
   | "import"
   | "paragraph_focus"
-  | "zoom";
+  | "zoom"
+  | "search_panel";
 
 export function track(event: UsageEvent): void {
   void ipc.recordUsage(event).catch(() => undefined);

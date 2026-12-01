@@ -29,7 +29,7 @@ The same installers, with checksums, are attached to each version on [GitHub Rel
 - **Folders & subfolders** — organize notes in real, Finder-visible folders
 - **Library** — browse the vault as cards: folders that show the notes inside them, and notes as miniatures of how they begin
 - **⌘K command palette** — jump to any note or folder instantly
-- **Instant search** — title + content, ranked, in milliseconds
+- **Instant search** — title + content, ranked, in milliseconds; a search panel (⌘⇧K) lists every matching line by note, narrowed by folder or tag
 - **Quiet UI, your theme** — light, dark, or follow the system, with a colour scheme for each (Default, Paper, Paper Textured; Default, Basalt Bedrock, Tokyo Techno, Early Ember, Neon Noir), switchable from the status bar; one accent per theme for links, checked tasks, and the caret
 - **Portable vault** — plain files, no IDs, no frontmatter, no lock-in
 - **Import from another app** — ⌘K → "Import from another app…" finds your Obsidian vaults, Logseq graphs and iA Writer folder (or any folder of Markdown, e.g. Typora's) and copies them into a new folder, with `[[wiki]]` links, embeds and images converted; the originals are not changed

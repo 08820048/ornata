@@ -13,6 +13,7 @@ import {
   IconPlug,
   IconSearch,
   IconSettings,
+  IconTextScan2,
   IconSparkles,
   IconLayoutGrid,
   IconLayoutKanban,
@@ -36,6 +37,7 @@ import { Modal } from "@/components/ui/Modal";
 import { useProjects } from "@/stores/projects";
 import { useTabs } from "@/stores/tabs";
 import { useUi } from "@/stores/ui";
+import { useSearch } from "@/stores/search";
 import { activeDir, useVault } from "@/stores/vault";
 import { useT } from "@/stores/locale";
 
@@ -309,7 +311,19 @@ export function CommandPalette() {
 
     // Picking a note for a new pane: notes only, never the app actions.
     if (asideIntent) return noteItems;
-    return q ? [...noteItems, ...actions] : [...actions, ...noteItems];
+    // Every place the words occur, in the sidebar's search panel.
+    const searchAll: PaletteItem[] = q
+      ? [
+          {
+            id: "search-all",
+            label: t("palette.searchAll", { query: query.trim() }),
+            shortcut: keyLabel("⌘⇧K"),
+            icon: IconTextScan2,
+            run: () => useSearch.getState().show(query.trim()),
+          },
+        ]
+      : [];
+    return q ? [...noteItems, ...searchAll, ...actions] : [...actions, ...noteItems];
   }, [query, hits, tree, recentNotes, split, asideIntent, t]);
 
   // Index where the "Recent" section starts (no query only), for the header.

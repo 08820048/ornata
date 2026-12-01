@@ -6,6 +6,7 @@ const B = ({ children }: { children: React.ReactNode }) => (
 
 const SHORTCUTS: Array<[string, string]> = [
   ["⌘K", "命令面板：搜索笔记、执行任何操作"],
+  ["⌘⇧K", "搜索全部笔记：逐篇列出匹配的行"],
   ["⌘N", "新建笔记"],
   ["⌘J", "今天的笔记"],
   ["⌘O", "打开任意位置的 Markdown 文件"],

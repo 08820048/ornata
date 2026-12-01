@@ -173,6 +173,36 @@ export interface SearchHit {
   term: string;
 }
 
+/** One stretch of a search panel line: plain text or a match. */
+export interface SearchPart {
+  text: string;
+  hit: boolean;
+}
+
+export interface SearchLine {
+  /** Zero-based line in the note. */
+  line: number;
+  parts: SearchPart[];
+  /** The line as the editor shows it, for `requestReveal`. */
+  reveal: string;
+}
+
+export interface SearchNote {
+  rel: string;
+  title: string;
+  titleMatch: boolean;
+  lines: SearchLine[];
+  /** Matching lines past the ones listed. */
+  more: number;
+}
+
+/** `search_vault`: matching lines grouped by note (`vault_search.rs`). */
+export interface SearchResults {
+  notes: SearchNote[];
+  totalLines: number;
+  totalNotes: number;
+}
+
 export interface ExternalNote {
   path: string;
   title: string;

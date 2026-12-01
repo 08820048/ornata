@@ -419,6 +419,18 @@ pub async fn search_notes(
     off_main(move || search::search_notes(&root, &query, limit.unwrap_or(30))).await
 }
 
+/// The search panel: matching lines grouped by note (`vault_search.rs`).
+#[tauri::command]
+pub async fn search_vault(
+    state: State<'_, AppState>,
+    query: String,
+    folder: Option<String>,
+    tag: Option<String>,
+) -> AppResult<crate::vault_search::SearchResults> {
+    let root = state.root()?;
+    off_main(move || crate::vault_search::search(&root, &query, &crate::vault_search::Filters { folder, tag })).await
+}
+
 #[tauri::command]
 pub async fn note_backlinks(state: State<'_, AppState>, rel: String) -> AppResult<Vec<Backlink>> {
     let root = state.root()?;

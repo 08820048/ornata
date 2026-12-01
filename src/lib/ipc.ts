@@ -7,6 +7,7 @@ import type {
   Typography,
   Language,
   SearchHit,
+  SearchResults,
   Backlink,
   CliAccess,
   ImportKind,
@@ -146,6 +147,8 @@ export const ipc = {
   revealExport: (path: string) => call<void>("reveal_export", { path }),
   searchNotes: (query: string, limit?: number) =>
     call<SearchHit[]>("search_notes", { query, limit }),
+  searchVault: (query: string, folder: string | null, tag: string | null) =>
+    call<SearchResults>("search_vault", { query, folder, tag }),
 
   noteBacklinks: (rel: string) => call<Backlink[]>("note_backlinks", { rel }),
   unlinkedMentions: (rel: string) =>

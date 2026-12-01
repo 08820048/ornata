@@ -2,6 +2,7 @@ import { Code, H3, Kbd, Li, P, Table, Ul, type DocSection } from "./Prose";
 
 const SHORTCUTS: Array<[string, string]> = [
   ["⌘K", "Command palette: search notes, run any action"],
+  ["⌘⇧K", "Search all notes: every matching line, by note"],
   ["⌘N", "New note"],
   ["⌘J", "Today's note"],
   ["⌘O", "Open a Markdown file from anywhere"],

@@ -55,6 +55,12 @@ export const WORKFLOW: DocSection[] = [
             search typed, the palette lists your recent notes and every action.
           </Li>
           <Li>
+            <Kbd>⌘⇧K</Kbd> (or Search all notes in the sidebar) lists every line that matches, note by note, with the words
+            marked. A note must contain every word, in any order; put a phrase in quotes. Narrow it to a folder or a tag;
+            with no words, those two list the notes they keep. Click a line, or use ↑ ↓ and Enter, to open the note
+            there; the results stay in the sidebar for the next one.
+          </Li>
+          <Li>
             The sidebar can be sorted by name or by modified time (the button on the Notes header). Pin a note from its
             context menu to keep it at the top.
           </Li>

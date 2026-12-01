@@ -44,6 +44,7 @@ mod usage_report;
 mod util;
 mod vault;
 mod vault_guard;
+mod vault_search;
 mod watcher;
 
 use commands::AppState;
@@ -127,6 +128,7 @@ pub fn run() {
             reveal::reveal_entry,
             reveal::reveal_export,
             commands::search_notes,
+            commands::search_vault,
             commands::note_backlinks,
             commands::unlinked_mentions,
             commands::link_mention,

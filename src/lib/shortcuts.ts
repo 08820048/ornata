@@ -18,6 +18,7 @@ export const SHORTCUTS = {
   dailyNote: { keys: [MOD, "J"], label: "settings.shortcut.dailyNote" },
   openFile: { keys: [MOD, "O"], label: "settings.shortcut.openFile" },
   find: { keys: [MOD, "F"], label: "settings.shortcut.find" },
+  search: { keys: [MOD, SHIFT, "K"], label: "settings.shortcut.search" },
   back: { keys: [MOD, "["], label: "settings.shortcut.back" },
   forward: { keys: [MOD, "]"], label: "settings.shortcut.forward" },
   split: { keys: [MOD, SHIFT, "\\"], label: "settings.shortcut.split" },
