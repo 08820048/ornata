@@ -1,0 +1,4 @@
+# Text files are LF in the repository and in every checkout, Windows included:
+# Windows runners check out CRLF by default, which put stray \r into the
+# getting-started notes the app embeds (include_str!) and failed their test.
+* text=auto eol=lf
