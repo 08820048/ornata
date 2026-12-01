@@ -12,6 +12,7 @@ import { isPromoted, promoteIssue } from "@/lib/promoteIssue";
 import { stepCursor, type NavMove } from "@/lib/issueNav";
 import { columnIssues } from "@/lib/issueOrder";
 import { issueKey, staleClaims } from "@/lib/staleClaims";
+import { subtaskProgress } from "@/lib/subtasks";
 import { flattenNotes } from "@/lib/tree";
 import { NOTES_CHANGED, notifyNotesChanged } from "@/lib/vaultEvents";
 import type { Issue, IssuePriority, IssueStatus } from "@/lib/types";
@@ -20,7 +21,7 @@ import { useT } from "@/stores/locale";
 import { useProjects } from "@/stores/projects";
 import { useVault } from "@/stores/vault";
 import { BoardView, NewCard } from "./BoardView";
-import { AgentBadge, ClaimBadge, PRIORITIES, PRIORITY_ICONS, PriorityIcon, STATUSES, STATUS_ICONS, IssueCursor, StaleClaims, StampLabel, StatusIcon, createCursorStore, nextStatus, openIssue, useIsCursor, useStale } from "./issueIcons";
+import { AgentBadge, ClaimBadge, PRIORITIES, PRIORITY_ICONS, PriorityIcon, STATUSES, STATUS_ICONS, IssueCursor, IssueMeta, SubtaskProgress, StampLabel, StatusIcon, createCursorStore, nextStatus, openIssue, useIsCursor, useStale } from "./issueIcons";
 
 type Filter = "open" | "all";
 
@@ -209,10 +210,11 @@ export function ProjectsView({ active }: { active: boolean }) {
     const modified = new Map(flattenNotes(tree).map((n) => [n.rel, n.modifiedMs]));
     return staleClaims(issues, online.names, (rel) => modified.get(rel), online.at);
   }, [claimed, online, issues, tree]);
-  const staleValue = useMemo(
-    () => ({ stale, release: (issue: Issue) => void setStatus(issue, "todo") }),
+  const progress = useMemo(() => subtaskProgress(issues ?? []), [issues]);
+  const meta = useMemo(
+    () => ({ stale, progress, release: (issue: Issue) => void setStatus(issue, "todo") }),
     // setStatus only reads state through setters and the issue it is given.
-    [stale],
+    [stale, progress],
   );
 
   // Keyboard: j/k (↓/↑) move, h/l (←/→) change column on the board, space
@@ -293,7 +295,7 @@ export function ProjectsView({ active }: { active: boolean }) {
 
   return (
     <IssueCursor.Provider value={cursor}>
-    <StaleClaims.Provider value={staleValue}>
+    <IssueMeta.Provider value={meta}>
       <div className="absolute inset-0 overflow-y-auto">
         <div className={cx("mx-auto w-full px-8 pb-16 pt-10", mode === "board" ? "max-w-[1180px]" : "max-w-[760px]")}>
           <header className="mb-6">
@@ -424,7 +426,7 @@ export function ProjectsView({ active }: { active: boolean }) {
           />
         )}
       </div>
-    </StaleClaims.Provider>
+    </IssueMeta.Provider>
     </IssueCursor.Provider>
   );
 }
@@ -503,6 +505,7 @@ function IssueRow({
             {issue.notes.length}
           </span>
         )}
+        <SubtaskProgress issue={issue} />
         <ClaimBadge issue={issue} />
         {issue.doneBy && <AgentBadge name={issue.doneBy} done />}
         {issue.tags.map((tag) => (

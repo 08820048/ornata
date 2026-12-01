@@ -11,6 +11,7 @@ import {
   IconCircleHalf2,
   IconCircleX,
   IconRobot,
+  IconSubtask,
   type Icon as TablerIcon,
 } from "@tabler/icons-react";
 import { createContext, useCallback, useContext, useSyncExternalStore } from "react";
@@ -18,6 +19,7 @@ import { openNoteAt } from "@/components/editor/NoteBacklinks";
 import { hrefToRel } from "@/lib/noteLinks";
 import { issueKey } from "@/lib/staleClaims";
 import { shownStamp, stampDay, stampText } from "@/lib/stamps";
+import type { Progress } from "@/lib/subtasks";
 import { agentLogo, agentLogoArt } from "./agentLogos";
 import type { Issue, IssuePriority, IssueStatus } from "@/lib/types";
 import { cx } from "@/lib/utils";
@@ -113,14 +115,41 @@ export function AgentBadge({ name, done }: { name: string; done?: boolean }) {
   );
 }
 
-/** Claims left behind by their agent (`staleClaims`), and how to hand one back. */
-export const StaleClaims = createContext<{ stale: ReadonlySet<string>; release: (issue: Issue) => void }>({
+/**
+ * What the projects tab works out over all its issues: claims left behind by
+ * their agent (`staleClaims`) and how to hand one back, and the progress of
+ * each task's subtasks (`subtaskProgress`).
+ */
+export const IssueMeta = createContext<{
+  stale: ReadonlySet<string>;
+  release: (issue: Issue) => void;
+  progress: ReadonlyMap<string, Progress>;
+}>({
   stale: new Set(),
   release: () => undefined,
+  progress: new Map(),
 });
 
 export function useStale(issue: Issue) {
-  return useContext(StaleClaims).stale.has(issueKey(issue));
+  return useContext(IssueMeta).stale.has(issueKey(issue));
+}
+
+/** `2/5` of the tasks nested under this one; nothing when it has none. */
+export function SubtaskProgress({ issue }: { issue: Issue }) {
+  const t = useT();
+  const progress = useContext(IssueMeta).progress.get(issueKey(issue));
+  if (!progress) return null;
+  const label = t("projects.subtasks", { done: progress.done, total: progress.total });
+  return (
+    <span
+      title={label}
+      aria-label={label}
+      className="flex shrink-0 items-center gap-0.5 text-[11px] tabular-nums text-faint"
+    >
+      <IconSubtask size={12} stroke={1.75} />
+      {progress.done}/{progress.total}
+    </span>
+  );
 }
 
 /**
@@ -165,7 +194,7 @@ export function useIsCursor(issue: Issue) {
  */
 export function ClaimBadge({ issue }: { issue: Issue }) {
   const t = useT();
-  const { stale, release } = useContext(StaleClaims);
+  const { stale, release } = useContext(IssueMeta);
   if (!issue.agent) return null;
   if (!stale.has(issueKey(issue))) return <AgentBadge name={issue.agent} />;
   return (
