@@ -21,7 +21,14 @@ export type UsageEvent =
   | "import"
   | "paragraph_focus"
   | "zoom"
-  | "search_panel";
+  | "search_panel"
+  | "issue_status"
+  | "issue_priority"
+  | "issue_move"
+  | "issue_add"
+  | "issue_capture"
+  | "issue_promote"
+  | "issue_brief";
 
 export function track(event: UsageEvent): void {
   void ipc.recordUsage(event).catch(() => undefined);

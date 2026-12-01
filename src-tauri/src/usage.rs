@@ -31,6 +31,13 @@ pub const FEATURES: &[&str] = &[
     "paragraph_focus",
     "zoom",
     "search_panel",
+    "issue_status",
+    "issue_priority",
+    "issue_move",
+    "issue_add",
+    "issue_capture",
+    "issue_promote",
+    "issue_brief",
 ];
 
 /// `event` names: short, lower-case, no room for anything personal.

@@ -1,3 +1,4 @@
+import { track } from "@/lib/usage";
 import { toast } from "sonner";
 import { ipc } from "@/lib/ipc";
 import { relToHref } from "@/lib/noteLinks";
@@ -30,6 +31,7 @@ export function owningProject(projects: ProjectSummary[], noteRel: string): Proj
 export async function addIssueTo(project: ProjectSummary, line: string) {
   try {
     await ipc.addIssue(project.rel, line);
+    track("issue_capture");
     notifyNotesChanged();
     void useProjects.getState().load();
     toast.success(t("projects.captured", { project: project.name }));

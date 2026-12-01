@@ -105,6 +105,7 @@ export function ProjectsView({ active }: { active: boolean }) {
     setIssues((list) => list?.map((i) => (same(i) ? { ...i, status } : i)) ?? list);
     try {
       await ipc.setIssueStatus(issue.rel, issue.line, issue.text, status);
+      track("issue_status");
       notifyNotesChanged();
       void useProjects.getState().load();
     } catch (err) {
@@ -116,6 +117,7 @@ export function ProjectsView({ active }: { active: boolean }) {
   const moveIssue = async (issue: Issue, target: Issue, after: boolean) => {
     try {
       await ipc.moveIssue(issue.rel, issue.line, issue.text, target.line, target.text, after);
+      track("issue_move");
       notifyNotesChanged();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : String(err));
@@ -127,6 +129,7 @@ export function ProjectsView({ active }: { active: boolean }) {
     if (!selected) return;
     try {
       const rel = await promoteIssue(selected, issue, t("projects.source"));
+      track("issue_promote");
       notifyNotesChanged();
       setNonce((n) => n + 1);
       void useProjects.getState().load();
@@ -141,6 +144,7 @@ export function ProjectsView({ active }: { active: boolean }) {
     if (!selected) return false;
     try {
       await ipc.addIssue(selected, text, status);
+      track("issue_add");
       notifyNotesChanged();
       setNonce((n) => n + 1);
       void useProjects.getState().load();
@@ -155,6 +159,7 @@ export function ProjectsView({ active }: { active: boolean }) {
     if (issue.priority === priority) return;
     try {
       await ipc.setIssuePriority(issue.rel, issue.line, issue.text, priority);
+      track("issue_priority");
       notifyNotesChanged();
       setNonce((n) => n + 1);
     } catch (err) {
@@ -169,6 +174,7 @@ export function ProjectsView({ active }: { active: boolean }) {
       // Backlinks are context, not the point: without them the brief is still worth copying.
       const backlinks = page ? await ipc.noteBacklinks(page).catch(() => []) : [];
       await navigator.clipboard.writeText(agentBrief(project?.name ?? "", issue, backlinks));
+      track("issue_brief");
       toast.success(t("projects.briefCopied"));
     } catch (err) {
       toast.error(err instanceof Error ? err.message : String(err));
