@@ -8,6 +8,7 @@ import { flattenNotes } from "@/lib/tree";
 import type { NoteRef, TabRef, TreeSort, View } from "@/lib/types";
 import { t } from "@/stores/locale";
 import { useTabs } from "@/stores/tabs";
+import { useTray } from "@/stores/tray";
 import { useVault } from "@/stores/vault";
 
 /**
@@ -83,6 +84,7 @@ function parseView(value: unknown): View | null {
 
 export async function restoreSession(root: string) {
   if (!root) return;
+  useTray.getState().restore(root);
   // Notes the last run went down while opening stay closed this time.
   const crashed = await crashedNotes(root);
   let data: Session | null = null;

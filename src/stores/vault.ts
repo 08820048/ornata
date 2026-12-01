@@ -30,6 +30,7 @@ import { applyPalettes, applyTheme } from "@/lib/theme";
 import { broadcastSettings } from "@/lib/settingsSync";
 import { dailyRel } from "@/lib/dateLinks";
 import { useTabs } from "@/stores/tabs";
+import { useTray } from "@/stores/tray";
 import { track } from "@/lib/usage";
 import { t } from "@/stores/locale";
 
@@ -576,6 +577,7 @@ export const useVault = create<VaultState>((set, get) => ({
       remapRecents(set, get, rel, next);
       remapPinned(set, get, rel, next);
       useTabs.getState().remap(rel, next);
+      useTray.getState().remap(rel, next);
       useTabs.getState().applyLinkRewrites(outcome.rewrites);
       reportRewrites(outcome);
       if (view?.type === "note" && view.note.kind === "vault") {
@@ -636,6 +638,7 @@ export const useVault = create<VaultState>((set, get) => ({
       remapRecents(set, get, rel, next);
       remapPinned(set, get, rel, next);
       useTabs.getState().remap(rel, next);
+      useTray.getState().remap(rel, next);
       if (view?.type === "note" && view.note.kind === "vault" && relIsUnder(view.note.rel, rel)) {
         view = { type: "note", note: vaultNote(next + view.note.rel.slice(rel.length)) };
         set({ view });
@@ -669,7 +672,10 @@ export const useVault = create<VaultState>((set, get) => ({
     // Drop affected tabs; if the active note went with them, activate the
     // nearest surviving tab to its right (else the last one standing).
     const before = useTabs.getState().tabs;
-    for (const rel of gone) useTabs.getState().removeUnder(rel);
+    for (const rel of gone) {
+      useTabs.getState().removeUnder(rel);
+      useTray.getState().dropUnder(rel);
+    }
     if (view?.type === "note" && view.note.kind === "vault" && isGone(view.note.rel)) {
       const index = before.findIndex((tab) => sameTab(tab, view.note));
       const right = before.slice(index + 1).find((tab) => !goneTab(tab));

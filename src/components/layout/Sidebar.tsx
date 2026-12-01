@@ -19,6 +19,7 @@ import { flattenNotes } from "@/lib/tree";
 import { FileTree } from "@/components/tree/FileTree";
 import { ProjectsSidebar } from "@/components/projects/ProjectsSidebar";
 import { SearchPanel } from "@/components/search/SearchPanel";
+import { TraySection } from "@/components/layout/TraySection";
 import { useSearch } from "@/stores/search";
 import { useProjects, type SidebarMode } from "@/stores/projects";
 import { useEffect } from "react";
@@ -155,6 +156,8 @@ export function Sidebar() {
                   })}
                 </div>
               )}
+
+              <TraySection />
 
               <div className="flex items-center justify-between pl-4 pr-2 pb-1">
                 <span

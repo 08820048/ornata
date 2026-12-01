@@ -28,7 +28,8 @@ export type UsageEvent =
   | "issue_add"
   | "issue_capture"
   | "issue_promote"
-  | "issue_brief";
+  | "issue_brief"
+  | "tray";
 
 export function track(event: UsageEvent): void {
   void ipc.recordUsage(event).catch(() => undefined);
