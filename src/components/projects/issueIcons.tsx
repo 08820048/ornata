@@ -126,12 +126,19 @@ export const IssueMeta = createContext<{
   progress: ReadonlyMap<string, Progress>;
   /** Open what the agent that finished a task changed for it (`AgentChanges`). */
   showChanges: (issue: Issue) => void;
+  /** Show the task's section in the side panel (`IssuePeek`). */
+  peek: (issue: Issue) => void;
 }>({
+  peek: () => undefined,
   stale: new Set(),
   release: () => undefined,
   progress: new Map(),
   showChanges: () => undefined,
 });
+
+export function usePeek() {
+  return useContext(IssueMeta).peek;
+}
 
 export function useStale(issue: Issue) {
   return useContext(IssueMeta).stale.has(issueKey(issue));
@@ -267,8 +274,13 @@ export function StampLabel({ issue }: { issue: Issue }) {
  * is an issue with its own page, so that page; otherwise the line in its note.
  */
 export function openIssue(issue: Issue) {
-  const linked = /^\[[^\]]+\]\(([^)\s]+)\)$/.exec(issue.title.trim());
-  const target = linked ? hrefToRel(linked[1]) : null;
-  if (target) openNoteAt(target, target);
+  const page = issueOwnPage(issue);
+  if (page) openNoteAt(page, page);
   else openNoteAt(issue.rel, issue.rel, issue.title);
+}
+
+/** The note a task line is nothing but a link to (its own page), if it is one. */
+export function issueOwnPage(issue: Issue): string | null {
+  const linked = /^\[[^\]]+\]\(([^)\s]+)\)$/.exec(issue.title.trim());
+  return linked ? hrefToRel(linked[1]) : null;
 }

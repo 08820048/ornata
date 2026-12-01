@@ -561,6 +561,31 @@ pub fn set_issue_status(
     issues::set_issue_status(&state.root()?, &rel, line, &text, status, false)
 }
 
+/// The section around a task, for the projects tab's side panel.
+#[tauri::command]
+pub async fn issue_context(state: State<'_, AppState>, rel: String, line: usize) -> AppResult<crate::issue_context::IssueContext> {
+    let root = state.root()?;
+    off_main(move || crate::issue_context::read(&root, &rel, line)).await
+}
+
+/// Write the side panel's text back over its lines; refused with `conflict`
+/// when the note changed since it was read. Returns the new rev.
+#[tauri::command]
+pub fn write_issue_context(
+    state: State<'_, AppState>,
+    own: State<'_, crate::watcher::SelfWrites>,
+    rel: String,
+    start: usize,
+    end: usize,
+    rev: String,
+    content: String,
+) -> AppResult<String> {
+    let root = state.root()?;
+    let next = crate::issue_context::write(&root, &rel, start, end, &rev, &content)?;
+    own.record(&vault::resolve_rel(&root, &rel)?);
+    Ok(next)
+}
+
 #[tauri::command]
 pub fn move_issue(
     state: State<'_, AppState>,

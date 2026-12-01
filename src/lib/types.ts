@@ -227,6 +227,16 @@ export interface TaskChange {
   after: string | null;
 }
 
+/** The section around a task (`issue_context.rs`): lines `start..end` of the file. */
+export interface IssueContext {
+  start: number;
+  end: number;
+  line: number;
+  heading: string | null;
+  text: string;
+  rev: string;
+}
+
 export interface Issue {
   rel: string;
   line: number;

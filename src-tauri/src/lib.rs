@@ -35,6 +35,7 @@ mod search;
 mod sections;
 mod tags;
 mod templates;
+mod issue_context;
 mod issue_move;
 mod issues;
 mod projects;
@@ -144,6 +145,8 @@ pub fn run() {
             commands::set_project,
             commands::set_issue_status,
             commands::move_issue,
+            commands::issue_context,
+            commands::write_issue_context,
             commands::remove_issue_notes,
             commands::set_issue_priority,
             commands::add_issue,

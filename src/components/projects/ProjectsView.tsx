@@ -1,5 +1,6 @@
 import { track } from "@/lib/usage";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { AnimatePresence } from "motion/react";
 import { toast } from "sonner";
 import { IconCircleOff, IconClipboardCopy, IconFileText, IconFileArrowRight, IconLayoutKanban, IconList, IconNotes, IconPlus } from "@tabler/icons-react";
 import { openNoteAt } from "@/components/editor/NoteBacklinks";
@@ -22,7 +23,8 @@ import { useProjects } from "@/stores/projects";
 import { useVault } from "@/stores/vault";
 import { AgentChanges } from "./AgentChanges";
 import { BoardView, NewCard } from "./BoardView";
-import { ClaimBadge, DoneBadge, PRIORITIES, PRIORITY_ICONS, PriorityIcon, STATUSES, STATUS_ICONS, IssueCursor, IssueMeta, SubtaskProgress, StampLabel, StatusIcon, createCursorStore, nextStatus, openIssue, useIsCursor, useStale } from "./issueIcons";
+import { IssuePeek, type PeekTarget } from "./IssuePeek";
+import { ClaimBadge, DoneBadge, PRIORITIES, PRIORITY_ICONS, PriorityIcon, STATUSES, STATUS_ICONS, IssueCursor, IssueMeta, SubtaskProgress, StampLabel, StatusIcon, createCursorStore, nextStatus, issueOwnPage, openIssue, useIsCursor, usePeek, useStale } from "./issueIcons";
 
 type Filter = "open" | "all";
 
@@ -212,18 +214,54 @@ export function ProjectsView({ active }: { active: boolean }) {
     return staleClaims(issues, online.names, (rel) => modified.get(rel), online.at);
   }, [claimed, online, issues, tree]);
   const progress = useMemo(() => subtaskProgress(issues ?? []), [issues]);
+  const [cursor] = useState(createCursorStore);
   const [changesFor, setChangesFor] = useState<Issue | null>(null);
+  // The side panel: the task's section, or its own page's top.
+  const [peeked, setPeeked] = useState<{ key: string; target: PeekTarget; issue: Issue } | null>(null);
+  const peekIssue = useCallback((issue: Issue | null) => {
+    if (!issue) return setPeeked(null);
+    const page = issueOwnPage(issue);
+    const key = issueKey(issue);
+    cursor.set(key);
+    setPeeked((open) =>
+      open?.key === key ? open : { key, issue, target: page ? { rel: page, line: 0 } : { rel: issue.rel, line: issue.line } },
+    );
+  }, [cursor]);
+  useEffect(() => setPeeked(null), [selected]);
+  // While it is open it follows the keyboard cursor, a beat behind so
+  // holding j doesn't read every note on the way.
+  const peekOpen = peeked !== null;
+  useEffect(() => {
+    if (!peekOpen) return;
+    let timer: number | null = null;
+    const unsubscribe = cursor.subscribe(() => {
+      if (timer !== null) window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        const issue = keys.current.issues?.find((i) => issueKey(i) === cursor.get());
+        if (issue) peekIssue(issue);
+      }, 120);
+    });
+    return () => {
+      unsubscribe();
+      if (timer !== null) window.clearTimeout(timer);
+    };
+  }, [peekOpen, cursor, peekIssue]);
   const meta = useMemo(
-    () => ({ stale, progress, release: (issue: Issue) => void setStatus(issue, "todo"), showChanges: setChangesFor }),
+    () => ({
+      stale,
+      progress,
+      release: (issue: Issue) => void setStatus(issue, "todo"),
+      showChanges: setChangesFor,
+      peek: (issue: Issue) => peekIssue(issue),
+    }),
     // setStatus only reads state through setters and the issue it is given.
-    [stale, progress],
+    [stale, progress, peekIssue],
   );
 
   // Keyboard: j/k (↓/↑) move, h/l (←/→) change column on the board, space
   // steps the status, 1–4 set the priority and 0 clears it, Enter opens,
   // c adds a task, Esc lets go. Only while this tab shows and nothing that
   // takes text has focus.
-  const [cursor] = useState(createCursorStore);
   const [boardAdding, setBoardAdding] = useState<IssueStatus | null>(null);
   useEffect(() => cursor.set(null), [cursor, selected, mode]);
   const columns = useMemo(
@@ -233,8 +271,8 @@ export function ProjectsView({ active }: { active: boolean }) {
         : [groups.flatMap((g) => g.issues.map(issueKey))],
     [mode, issues, groups],
   );
-  const keys = useRef({ columns, issues, setStatus, setPriority, menu });
-  keys.current = { columns, issues, setStatus, setPriority, menu };
+  const keys = useRef({ columns, issues, setStatus, setPriority, menu, peeked, peekIssue });
+  keys.current = { columns, issues, setStatus, setPriority, menu, peeked, peekIssue };
   useEffect(() => {
     if (!active) return;
     const scrollTo = (key: string | null) => {
@@ -261,6 +299,11 @@ export function ProjectsView({ active }: { active: boolean }) {
         return;
       }
       if (event.key === "Escape") {
+        if (keys.current.peeked) {
+          event.preventDefault();
+          keys.current.peekIssue(null);
+          return;
+        }
         if (cursor.get()) {
           event.preventDefault();
           cursor.set(null);
@@ -281,6 +324,9 @@ export function ProjectsView({ active }: { active: boolean }) {
         void setStatus(issue, nextStatus(issue.status));
       } else if (event.key === "Enter") {
         event.preventDefault();
+        keys.current.peekIssue(keys.current.peeked?.key === issueKey(issue) ? null : issue);
+      } else if (event.key === "o") {
+        event.preventDefault();
         openIssue(issue);
       } else if (/^[0-4]$/.test(event.key)) {
         event.preventDefault();
@@ -298,112 +344,125 @@ export function ProjectsView({ active }: { active: boolean }) {
   return (
     <IssueCursor.Provider value={cursor}>
     <IssueMeta.Provider value={meta}>
-      <div className="absolute inset-0 overflow-y-auto">
-        <div className={cx("mx-auto w-full px-8 pb-16 pt-10", mode === "board" ? "max-w-[1180px]" : "max-w-[760px]")}>
-          <header className="mb-6">
-            <h1 className="note-title text-[26px] font-[680] leading-[1.14] tracking-[-0.025em] text-ink">{project.name}</h1>
-            <div className="mt-3 flex items-center gap-3">
-              <div className="h-1 flex-1 overflow-hidden rounded-full bg-sunken">
-                <div
-                  className="h-full rounded-full bg-ink/70 transition-[width] duration-150 ease-out"
-                  style={{ width: `${counted.length ? (done / counted.length) * 100 : 0}%` }}
-                />
-              </div>
-              <span className="shrink-0 text-[12px] tabular-nums text-muted">
-                {t("projects.progress", { done, total: counted.length })}
-              </span>
-              <div className="flex shrink-0 rounded-md bg-sunken p-0.5">
-                {(["list", "board"] as const).map((value) => {
-                  const Icon = value === "list" ? IconList : IconLayoutKanban;
-                  return (
+      <div className="absolute inset-0">
+        {/* With the side panel open the page keeps clear of it (one reflow, not an animated width). */}
+        <div className={cx("absolute inset-0 overflow-y-auto", peeked && "pr-[min(440px,48%)]")}>
+          <div className={cx("mx-auto w-full px-8 pb-16 pt-10", mode === "board" ? "max-w-[1180px]" : "max-w-[760px]")}>
+            <header className="mb-6">
+              <h1 className="note-title text-[26px] font-[680] leading-[1.14] tracking-[-0.025em] text-ink">{project.name}</h1>
+              <div className="mt-3 flex items-center gap-3">
+                <div className="h-1 flex-1 overflow-hidden rounded-full bg-sunken">
+                  <div
+                    className="h-full rounded-full bg-ink/70 transition-[width] duration-150 ease-out"
+                    style={{ width: `${counted.length ? (done / counted.length) * 100 : 0}%` }}
+                  />
+                </div>
+                <span className="shrink-0 text-[12px] tabular-nums text-muted">
+                  {t("projects.progress", { done, total: counted.length })}
+                </span>
+                <div className="flex shrink-0 rounded-md bg-sunken p-0.5">
+                  {(["list", "board"] as const).map((value) => {
+                    const Icon = value === "list" ? IconList : IconLayoutKanban;
+                    return (
+                      <button
+                        key={value}
+                        type="button"
+                        aria-pressed={mode === value}
+                        aria-label={t(value === "list" ? "projects.viewList" : "projects.viewBoard")}
+                        title={t(value === "list" ? "projects.viewList" : "projects.viewBoard")}
+                        onClick={() => pickMode(value)}
+                        className={cx(
+                          "grid h-5 w-7 place-items-center rounded-[5px] transition-colors duration-100",
+                          mode === value ? "bg-bg text-ink shadow-sm" : "text-muted hover:text-ink",
+                        )}
+                      >
+                        <Icon size={13} stroke={1.75} />
+                      </button>
+                    );
+                  })}
+                </div>
+                {mode === "list" && (
+                <div className="flex shrink-0 rounded-md bg-sunken p-0.5">
+                  {(["open", "all"] as const).map((value) => (
                     <button
                       key={value}
                       type="button"
-                      aria-pressed={mode === value}
-                      aria-label={t(value === "list" ? "projects.viewList" : "projects.viewBoard")}
-                      title={t(value === "list" ? "projects.viewList" : "projects.viewBoard")}
-                      onClick={() => pickMode(value)}
+                      aria-pressed={filter === value}
+                      onClick={() => setFilter(value)}
                       className={cx(
-                        "grid h-5 w-7 place-items-center rounded-[5px] transition-colors duration-100",
-                        mode === value ? "bg-bg text-ink shadow-sm" : "text-muted hover:text-ink",
+                        "rounded-[5px] px-2.5 py-0.5 text-[12px] transition-colors duration-100",
+                        filter === value ? "bg-bg text-ink shadow-sm" : "text-muted hover:text-ink",
                       )}
                     >
-                      <Icon size={13} stroke={1.75} />
+                      {t(value === "open" ? "projects.filterOpen" : "projects.filterAll")}
                     </button>
-                  );
-                })}
+                  ))}
+                </div>
+                )}
               </div>
-              {mode === "list" && (
-              <div className="flex shrink-0 rounded-md bg-sunken p-0.5">
-                {(["open", "all"] as const).map((value) => (
-                  <button
-                    key={value}
-                    type="button"
-                    aria-pressed={filter === value}
-                    onClick={() => setFilter(value)}
-                    className={cx(
-                      "rounded-[5px] px-2.5 py-0.5 text-[12px] transition-colors duration-100",
-                      filter === value ? "bg-bg text-ink shadow-sm" : "text-muted hover:text-ink",
-                    )}
-                  >
-                    {t(value === "open" ? "projects.filterOpen" : "projects.filterAll")}
-                  </button>
-                ))}
-              </div>
-              )}
-            </div>
-          </header>
+            </header>
 
-          {mode === "list" && !failed && (
-            <div className="mb-6">
-              {adding ? (
-                <NewCard onSubmit={(text) => addIssue("todo", text)} onClose={() => setAdding(false)} />
-              ) : (
+            {mode === "list" && !failed && (
+              <div className="mb-6">
+                {adding ? (
+                  <NewCard onSubmit={(text) => addIssue("todo", text)} onClose={() => setAdding(false)} />
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setAdding(true)}
+                    className="press flex items-center gap-1.5 rounded-md px-1.5 py-1 text-[12.5px] text-faint transition-colors duration-100 hover:bg-hover hover:text-ink"
+                  >
+                    <IconPlus size={14} stroke={1.75} />
+                    {t("projects.addTask")}
+                  </button>
+                )}
+              </div>
+            )}
+            {failed && <p className="py-8 text-center text-[13px] text-faint">{t("projects.loadFailed")}</p>}
+            {mode === "list" && !failed && issues?.length === 0 && (
+              <Empty text={t("projects.noIssues")} hint={t("projects.syntax")} />
+            )}
+            {!failed && issues && mode === "board" && (
+              <BoardView issues={issues} onStatus={setStatus} onMove={moveIssue} onAdd={addIssue} onMenu={(issue, at) => setMenu({ issue, at })} adding={boardAdding} onAdding={setBoardAdding} />
+            )}
+            {mode === "list" && !failed && issues && issues.length > 0 && groups.length === 0 && (
+              <Empty text={t("projects.allDone")} />
+            )}
+
+            {mode === "list" && groups.map((group) => (
+              <section key={group.rel} className="mb-8">
                 <button
                   type="button"
-                  onClick={() => setAdding(true)}
-                  className="press flex items-center gap-1.5 rounded-md px-1.5 py-1 text-[12.5px] text-faint transition-colors duration-100 hover:bg-hover hover:text-ink"
+                  onClick={() => openNoteAt(group.rel, group.rel)}
+                  className="mb-2 flex items-center gap-1.5 text-[11.5px] font-medium text-faint transition-colors duration-100 hover:text-ink"
                 >
-                  <IconPlus size={14} stroke={1.75} />
-                  {t("projects.addTask")}
+                  <IconFileText size={12} stroke={2} className="shrink-0" />
+                  <span className="truncate">{group.rel.replace(/\.md$/i, "")}</span>
                 </button>
-              )}
-            </div>
-          )}
-          {failed && <p className="py-8 text-center text-[13px] text-faint">{t("projects.loadFailed")}</p>}
-          {mode === "list" && !failed && issues?.length === 0 && (
-            <Empty text={t("projects.noIssues")} hint={t("projects.syntax")} />
-          )}
-          {!failed && issues && mode === "board" && (
-            <BoardView issues={issues} onStatus={setStatus} onMove={moveIssue} onAdd={addIssue} onMenu={(issue, at) => setMenu({ issue, at })} adding={boardAdding} onAdding={setBoardAdding} />
-          )}
-          {mode === "list" && !failed && issues && issues.length > 0 && groups.length === 0 && (
-            <Empty text={t("projects.allDone")} />
-          )}
-
-          {mode === "list" && groups.map((group) => (
-            <section key={group.rel} className="mb-8">
-              <button
-                type="button"
-                onClick={() => openNoteAt(group.rel, group.rel)}
-                className="mb-2 flex items-center gap-1.5 text-[11.5px] font-medium text-faint transition-colors duration-100 hover:text-ink"
-              >
-                <IconFileText size={12} stroke={2} className="shrink-0" />
-                <span className="truncate">{group.rel.replace(/\.md$/i, "")}</span>
-              </button>
-              <ul>
-                {group.issues.map((issue) => (
-                  <IssueRow
-                    key={`${issue.rel}:${issue.line}`}
-                    issue={issue}
-                    onStatus={setStatus}
-                    onMenu={(issue, at) => setMenu({ issue, at })}
-                  />
-                ))}
-              </ul>
-            </section>
-          ))}
+                <ul>
+                  {group.issues.map((issue) => (
+                    <IssueRow
+                      key={`${issue.rel}:${issue.line}`}
+                      issue={issue}
+                      onStatus={setStatus}
+                      onMenu={(issue, at) => setMenu({ issue, at })}
+                    />
+                  ))}
+                </ul>
+              </section>
+            ))}
+          </div>
         </div>
+        <AnimatePresence>
+          {peeked && (
+            <IssuePeek
+              key="peek"
+              target={peeked.target}
+              onClose={() => setPeeked(null)}
+              onOpen={() => openIssue(peeked.issue)}
+            />
+          )}
+        </AnimatePresence>
         {menu && (
           <ContextMenu
             position={menu.at}
@@ -428,7 +487,7 @@ export function ProjectsView({ active }: { active: boolean }) {
           />
         )}
         {changesFor && <AgentChanges issue={changesFor} onClose={() => setChangesFor(null)} />}
-    </div>
+      </div>
     </IssueMeta.Provider>
     </IssueCursor.Provider>
   );
@@ -446,6 +505,7 @@ function IssueRow({
   const t = useT();
   const stale = useStale(issue);
   const here = useIsCursor(issue);
+  const peek = usePeek();
   const closed = issue.status === "done" || issue.status === "canceled";
   const parts = parseInline(issue.title, issue.rel);
   const menuAt = (event: React.MouseEvent) => {
@@ -478,7 +538,8 @@ function IssueRow({
       </Tooltip>
       <button
         type="button"
-        onClick={() => openIssue(issue)}
+        onClick={() => peek(issue)}
+        onDoubleClick={() => openIssue(issue)}
         className="flex min-w-0 flex-1 items-center gap-2 py-1.5 pr-2 text-left"
       >
         <span

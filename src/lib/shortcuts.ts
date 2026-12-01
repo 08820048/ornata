@@ -41,7 +41,8 @@ export const PROJECT_KEYS = {
   move: { keys: ["J", "K"], label: "projects.key.move" },
   status: { keys: ["Space"], label: "projects.key.status" },
   priority: { keys: ["1–4"], label: "projects.key.priority" },
-  open: { keys: ["↵"], label: "projects.key.open" },
+  peek: { keys: ["↵"], label: "projects.key.peek" },
+  open: { keys: ["O"], label: "projects.key.open" },
   add: { keys: ["C"], label: "projects.key.add" },
 } satisfies Record<string, Shortcut>;
 
@@ -68,6 +69,7 @@ const BAR: Record<BarContext, Shortcut[]> = {
     PROJECT_KEYS.move,
     PROJECT_KEYS.status,
     PROJECT_KEYS.priority,
+    PROJECT_KEYS.peek,
     PROJECT_KEYS.open,
     PROJECT_KEYS.add,
     SHORTCUTS.palette,

@@ -36,6 +36,7 @@ import type {
   TreeNode,
   VaultSnapshot,
   TaskChange,
+  IssueContext,
 } from "./types";
 
 interface ErrorPayload {
@@ -212,6 +213,9 @@ export const ipc = {
   setOpeningNotes: (keys: string[]) => call<void>("set_opening_notes", { keys }),
   takeCrashedNotes: () => call<string[]>("take_crashed_notes"),
   agentsOnline: () => call<string[]>("agents_online"),
+  issueContext: (rel: string, line: number) => call<IssueContext>("issue_context", { rel, line }),
+  writeIssueContext: (rel: string, start: number, end: number, rev: string, content: string) =>
+    call<string>("write_issue_context", { rel, start, end, rev, content }),
   taskChanges: (agent: string, rel: string, title: string, closedMs: number) =>
     call<TaskChange[] | null>("task_changes", { agent, rel, title, closedMs }),
   getParagraphFocus: () => call<boolean>("get_paragraph_focus"),

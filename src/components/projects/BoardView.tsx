@@ -20,7 +20,7 @@ import { columnIssues, priorityRank } from "@/lib/issueOrder";
 import type { Issue, IssueStatus } from "@/lib/types";
 import { cx } from "@/lib/utils";
 import { useT } from "@/stores/locale";
-import { ClaimBadge, DoneBadge, PriorityIcon, STATUSES, StampLabel, StatusIcon, SubtaskProgress, openIssue, useIsCursor, useStale } from "./issueIcons";
+import { ClaimBadge, DoneBadge, PriorityIcon, STATUSES, StampLabel, StatusIcon, SubtaskProgress, openIssue, useIsCursor, usePeek, useStale } from "./issueIcons";
 
 const keyOf = (issue: Issue) => `${issue.rel}:${issue.line}`;
 
@@ -207,6 +207,7 @@ function DraggableCard({
 function Card({ issue, overlay }: { issue: Issue; overlay?: boolean }) {
   const stale = useStale(issue);
   const here = useIsCursor(issue) && !overlay;
+  const peek = usePeek();
   const closed = issue.status === "done" || issue.status === "canceled";
   const parts = parseInline(issue.title, issue.rel);
   // Tasks.md / Backlog.md only hold lines added without a plan; their name says nothing about the task.
@@ -215,7 +216,8 @@ function Card({ issue, overlay }: { issue: Issue; overlay?: boolean }) {
   return (
     <div
       data-issue-key={overlay ? undefined : keyOf(issue)}
-      onClick={() => openIssue(issue)}
+      onClick={() => peek(issue)}
+      onDoubleClick={() => openIssue(issue)}
       className={cx(
         "min-w-0 cursor-pointer overflow-hidden rounded-md border border-line-soft bg-bg px-2.5 py-2 transition-colors duration-100 hover:border-line",
         overlay && "shadow-lg shadow-black/10",
