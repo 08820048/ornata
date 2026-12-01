@@ -2,6 +2,22 @@
 
 All notable changes to Ornata are documented in this file.
 
+## [0.15.0] - 2026-12-01
+
+### Added
+
+- A search panel (⌘⇧K, "Search all notes" in the sidebar, or "Search all notes for …" in the palette) lists every line that matches, note by note, with the words marked. A note must contain every word, in any order; quotes keep a phrase together. Narrow it to a folder or a tag. Click a line, or use ↑ ↓ and Enter, to open the note there; the results stay in the sidebar.
+- Select several notes and folders in the sidebar (⌘-click, ⇧-click or ⇧↑/⇧↓) and move or trash them at once: right-click one of them, drag them onto a folder, or press ⌘⌫.
+- The sidebar can be made wider or narrower by dragging its edge; double-click the edge to reset it. Names cut short show in full when you point at them.
+
+### Changed
+
+- Motion, throughout: jumping to a heading, a search hit or a footnote glides there and lands softly instead of cutting, and a hand on the trackpad takes over at once; the caret breathes instead of blinking; hover highlights come in quickly and leave gently; switching the theme crossfades; a line turned into a heading grows into it; and the selection slides as it grows or shrinks. With "reduce motion" on in the system, all of it is instant.
+
+### Fixed
+
+- Counts in the interface showed in braces, such as "{3} of {10}" in the find bar and in the zoom, tag, import and history labels.
+
 ## [0.14.0] - 2026-11-30
 
 ### Added

@@ -10,6 +10,29 @@ export type Release = {
 
 export const RELEASES: Release[] = [
   {
+    version: "0.15.0",
+    zh: {
+      summary: "全库搜索面板、文件树多选、可调宽度的侧栏，以及一整套更顺滑的动效。",
+      changes: [
+        "搜索面板（⌘⇧K、侧栏的「搜索全部笔记」，或命令面板里的「在全部笔记中搜索…」）逐篇列出所有匹配的行，并标出搜到的词。笔记要包含全部词语，顺序不限；引号可以把词组括在一起。可以限定在某个文件夹或某个标签里。点一行，或用 ↑ ↓ 和回车，就在那一行打开笔记；结果留在侧栏里。",
+        "在侧栏里多选笔记和文件夹（⌘ 点选、⇧ 点选或 ⇧↑/⇧↓），一次移动或移到废纸篓：右键其中一项、拖到某个文件夹上，或者按 ⌘⌫。",
+        "拖动侧栏的右边缘可以调宽或调窄，双击边缘恢复默认；被截断的名字，鼠标停上去会显示全名。",
+        "全面的动效：跳到标题、搜索结果或脚注时平滑地滑过去、轻轻停下，而不是一下跳到，手一碰触控板就立刻交给你；光标改为呼吸式淡入淡出，不再闪烁；悬停高亮出现得快、消失得柔和；切换主题时整个窗口交叉过渡；一行变成标题时字号渐变；选区扩大或缩小时会滑动。系统开了「减弱动态效果」时，这些都会直接到位。",
+        "修复界面里的数字被花括号包住的问题，比如查找栏的「第 {3} 处，共 {10} 处」，以及缩放、标签、导入和历史快照的计数。",
+      ],
+    },
+    date: "December 1, 2026",
+    dateTime: "2026-12-01",
+    summary: "A search panel for the whole vault, selecting several notes at once, a sidebar you can resize, and motion throughout.",
+    changes: [
+      "A search panel (⌘⇧K, “Search all notes” in the sidebar, or “Search all notes for …” in the palette) lists every line that matches, note by note, with the words marked. A note must contain every word, in any order; quotes keep a phrase together. Narrow it to a folder or a tag. Click a line, or use ↑ ↓ and Enter, to open the note there; the results stay in the sidebar.",
+      "Select several notes and folders in the sidebar (⌘-click, ⇧-click or ⇧↑/⇧↓) and move or trash them at once: right-click one of them, drag them onto a folder, or press ⌘⌫.",
+      "Drag the sidebar’s edge to make it wider or narrower; double-click the edge to reset it. Names cut short show in full when you point at them.",
+      "Motion, throughout: jumping to a heading, a search hit or a footnote glides there and lands softly instead of cutting, and a hand on the trackpad takes over at once; the caret breathes instead of blinking; hover highlights come in quickly and leave gently; switching the theme crossfades; a line turned into a heading grows into it; and the selection slides as it grows or shrinks. With “reduce motion” on, all of it is instant.",
+      "Counts in the interface showed in braces, such as “{3} of {10}” in the find bar and in the zoom, tag, import and history labels.",
+    ],
+  },
+  {
     version: "0.14.0",
     zh: {
       summary: "从 Obsidian 等应用导入、段落聚焦和正文缩放、ornata:// 链接、更安全的 agent 编辑、新图标和新的设置界面。",
