@@ -150,7 +150,7 @@ export function ProjectsSidebar() {
                 stroke={1.75}
                 className={cx("shrink-0", current ? "opacity-70" : "text-faint")}
               />
-              <span className="min-w-0 flex-1 truncate">{project.name}</span>
+              <span className="min-w-0 flex-1 truncate" title={project.name}>{project.name}</span>
               {project.doing > 0 && (
                 <span
                   className={cx(

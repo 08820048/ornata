@@ -3,6 +3,7 @@ import type { Release } from "@/lib/whatsNew";
 import { track } from "@/lib/usage";
 import { ipc } from "@/lib/ipc";
 import { broadcastSettings } from "@/lib/settingsSync";
+import { readSidebarWidth, saveSidebarWidth } from "@/lib/sidebarWidth";
 
 type SaveState = "idle" | "saving" | "error";
 
@@ -31,6 +32,10 @@ interface UiState {
   /** Release notes shown by the "What's new" dialog; null = closed. */
   whatsNew: Release[] | null;
   sidebarHidden: boolean;
+  /** Dragged on the sidebar's edge (`lib/sidebarWidth.ts`). */
+  sidebarWidth: number;
+  /** Set the width; `save` remembers it (at the end of a drag, not every frame). */
+  setSidebarWidth: (width: number, save?: boolean) => void;
   shortcutBarHidden: boolean;
   focusMode: boolean;
   /** Settings › Editor: focus mode also centres the caret's line and dims
@@ -79,6 +84,11 @@ export const useUi = create<UiState>((set, get) => ({
   importOpen: false,
   whatsNew: null,
   sidebarHidden: false,
+  sidebarWidth: readSidebarWidth(),
+  setSidebarWidth: (sidebarWidth, save = false) => {
+    set({ sidebarWidth });
+    if (save) saveSidebarWidth(sidebarWidth);
+  },
   shortcutBarHidden: readShortcutBarHidden(),
   focusMode: false,
   typewriterScroll: true,

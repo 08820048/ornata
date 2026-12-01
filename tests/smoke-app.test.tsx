@@ -137,7 +137,7 @@ describe("AppShell smoke", () => {
       useTabs.getState().openAside(b, c);
     });
     expect(useTabs.getState().split?.panes).toHaveLength(3);
-    expect(container.querySelectorAll('[role="separator"]').length).toBe(2);
+    expect(container.querySelectorAll('[role="separator"]:not([data-sidebar-resizer])').length).toBe(2);
 
     // focus another pane, then close the focused one: focus must land on a pane
     await open(b);
@@ -154,7 +154,7 @@ describe("AppShell smoke", () => {
       closePaneAndRefocus(c);
     });
     expect(useTabs.getState().split).toBeNull();
-    expect(container.querySelectorAll('[role="separator"]').length).toBe(0);
+    expect(container.querySelectorAll('[role="separator"]:not([data-sidebar-resizer])').length).toBe(0);
 
     // focus mode toggles cleanly with and without a split
     await act(async () => {

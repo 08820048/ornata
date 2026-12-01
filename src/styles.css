@@ -2299,3 +2299,11 @@ kbd,
     animation-duration: 360ms;
     animation-timing-function: var(--ease-glide);
 }
+
+/* Dragging the sidebar's edge: the resize cursor everywhere, and no text
+   selected on the way. */
+body.resizing-sidebar,
+body.resizing-sidebar * {
+    cursor: col-resize !important;
+    user-select: none !important;
+}

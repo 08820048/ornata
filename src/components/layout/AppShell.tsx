@@ -7,11 +7,13 @@ import {
   IconSearch,
 } from "@tabler/icons-react";
 import { motion } from "motion/react";
+import { useEffect, useState } from "react";
 import { NotesWorkspace } from "@/components/editor/NotesWorkspace";
 import { TabBar } from "@/components/editor/TabBar";
 import { SPRING_PANEL } from "@/lib/ease";
 import { tabOfView } from "@/lib/noteRef";
 import { cx, isMac, keyLabel } from "@/lib/utils";
+import { clampSidebar, SIDEBAR_DEFAULT, SIDEBAR_STEP } from "@/lib/sidebarWidth";
 import { PaneHeader } from "./PaneHeader";
 import { Sidebar } from "./Sidebar";
 import { ShortcutBar } from "./ShortcutBar";
@@ -21,7 +23,18 @@ import { useUi } from "@/stores/ui";
 import { useVault } from "@/stores/vault";
 import { useT } from "@/stores/locale";
 
-const SIDEBAR_WIDTH = 240;
+/** The window's width, kept current: the sidebar may not take more than a share of it. */
+function useWindowWidth() {
+  const [width, setWidth] = useState(() => window.innerWidth);
+  useEffect(() => {
+    const onResize = () => setWidth(window.innerWidth);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+  return width;
+}
+
+const NO_TRANSITION = { duration: 0 };
 
 export function AppShell() {
   const view = useVault((s) => s.view);
@@ -29,6 +42,12 @@ export function AppShell() {
   const sidebarHidden = useUi((s) => s.sidebarHidden);
   const focusMode = useUi((s) => s.focusMode);
   const toggleSidebar = useUi((s) => s.toggleSidebar);
+  const savedWidth = useUi((s) => s.sidebarWidth);
+  const windowWidth = useWindowWidth();
+  const width = clampSidebar(savedWidth, windowWidth);
+  // While the edge is dragged the width follows the pointer exactly; the
+  // spring is only for showing and hiding.
+  const [resizing, setResizing] = useState(false);
   const t = useT();
 
   return (
@@ -37,19 +56,30 @@ export function AppShell() {
         {/* Collapse by animating width (spring) with the panel clipped at a
           fixed inner width — slides cleanly, no content reflow-jitter. */}
         <motion.div
-          animate={{ width: sidebarHidden ? 0 : SIDEBAR_WIDTH }}
+          animate={{ width: sidebarHidden ? 0 : width }}
           initial={false}
-          transition={SPRING_PANEL}
+          transition={resizing ? NO_TRANSITION : SPRING_PANEL}
           className="h-full shrink-0 overflow-hidden"
         >
-          <div style={{ width: SIDEBAR_WIDTH }} className="h-full">
+          <div style={{ width }} className="h-full">
             <Sidebar />
           </div>
         </motion.div>
 
+        {!sidebarHidden && (
+          <SidebarResizer
+            width={width}
+            windowWidth={windowWidth}
+            label={t("sidebar.resize")}
+            onResizing={setResizing}
+          />
+        )}
+
         {!focusMode && (
           <SidebarEdgeToggle
             hidden={sidebarHidden}
+            width={width}
+            resizing={resizing}
             label={`${t("editor.toggleSidebar")} ${keyLabel("⌘\\")}`}
             onClick={toggleSidebar}
           />
@@ -102,10 +132,14 @@ export function AppShell() {
  *  spring so it stays glued to the divider while collapsing. */
 function SidebarEdgeToggle({
   hidden,
+  width,
+  resizing,
   label,
   onClick,
 }: {
   hidden: boolean;
+  width: number;
+  resizing: boolean;
   label: string;
   onClick: () => void;
 }) {
@@ -113,9 +147,9 @@ function SidebarEdgeToggle({
   return (
     <motion.div
       className="absolute top-1/2 z-20 -translate-y-1/2"
-      animate={{ left: hidden ? 6 : SIDEBAR_WIDTH - 11 }}
+      animate={{ left: hidden ? 6 : width - 11 }}
       initial={false}
-      transition={SPRING_PANEL}
+      transition={resizing ? NO_TRANSITION : SPRING_PANEL}
     >
       <Tooltip label={label} side="right">
         <button
@@ -128,6 +162,76 @@ function SidebarEdgeToggle({
         </button>
       </Tooltip>
     </motion.div>
+  );
+}
+
+/**
+ * The sidebar's right edge, to drag it wider or narrower. Double-click puts
+ * it back to the default; with the keyboard, ← and → step it.
+ */
+function SidebarResizer({
+  width,
+  windowWidth,
+  label,
+  onResizing,
+}: {
+  width: number;
+  windowWidth: number;
+  label: string;
+  onResizing: (resizing: boolean) => void;
+}) {
+  const set = (next: number, save: boolean) =>
+    useUi.getState().setSidebarWidth(clampSidebar(next, windowWidth), save);
+
+  const onPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    const handle = event.currentTarget;
+    handle.setPointerCapture(event.pointerId);
+    const startX = event.clientX;
+    const startWidth = width;
+    let last = width;
+    onResizing(true);
+    document.body.classList.add("resizing-sidebar");
+    const move = (e: PointerEvent) => {
+      last = clampSidebar(startWidth + e.clientX - startX, windowWidth);
+      useUi.getState().setSidebarWidth(last);
+    };
+    const end = () => {
+      handle.removeEventListener("pointermove", move);
+      handle.removeEventListener("pointerup", end);
+      handle.removeEventListener("pointercancel", end);
+      document.body.classList.remove("resizing-sidebar");
+      onResizing(false);
+      useUi.getState().setSidebarWidth(last, true);
+    };
+    handle.addEventListener("pointermove", move);
+    handle.addEventListener("pointerup", end);
+    handle.addEventListener("pointercancel", end);
+  };
+
+  return (
+    <div
+      role="separator"
+      data-sidebar-resizer
+      aria-orientation="vertical"
+      aria-label={label}
+      aria-valuenow={width}
+      tabIndex={0}
+      title={label}
+      onPointerDown={onPointerDown}
+      onDoubleClick={() => set(SIDEBAR_DEFAULT, true)}
+      onKeyDown={(event) => {
+        if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+          event.preventDefault();
+          set(width + (event.key === "ArrowRight" ? SIDEBAR_STEP : -SIDEBAR_STEP), true);
+        }
+      }}
+      className="group absolute inset-y-0 z-10 w-2 -translate-x-1/2 cursor-col-resize outline-none"
+      style={{ left: width }}
+    >
+      <div className="mx-auto h-full w-px bg-transparent transition-colors group-hover:bg-line group-focus-visible:bg-line group-active:bg-ink/40" />
+    </div>
   );
 }
 

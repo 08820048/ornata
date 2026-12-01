@@ -204,7 +204,9 @@ export function SearchPanel() {
                       selected === titleRow ? "bg-invert text-invert-ink" : "text-ink hover:bg-hover",
                     )}
                   >
-                    <span className="min-w-0 truncate text-[12.5px] font-medium">{note.title}</span>
+                    <span className="min-w-0 truncate text-[12.5px] font-medium" title={note.rel.replace(/\.md$/i, "")}>
+                      {note.title}
+                    </span>
                     {dir && (
                       <span className={cx("min-w-0 flex-1 truncate text-[11px]", selected === titleRow ? "opacity-70" : "text-faint")}>
                         {dir}

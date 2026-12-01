@@ -432,7 +432,7 @@ function Row({ node, depth }: { node: TreeNode; depth: number }) {
         {isRenaming ? (
           <RenameInput node={node} />
         ) : (
-          <span className={cx("truncate", isFolder && "font-medium")}>
+          <span className={cx("truncate", isFolder && "font-medium")} title={node.name}>
             {node.name}
           </span>
         )}
