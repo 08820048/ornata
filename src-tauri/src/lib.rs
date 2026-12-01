@@ -32,6 +32,7 @@ mod print_export;
 mod reveal;
 mod revision;
 mod search;
+mod search_query;
 mod sections;
 mod tags;
 mod templates;

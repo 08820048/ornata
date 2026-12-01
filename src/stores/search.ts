@@ -32,8 +32,47 @@ interface SearchState {
   setTag: (tag: string | null) => void;
   /** Search again now (after the notes changed on disk). */
   refresh: () => void;
-  /** Forget everything (another vault was opened). */
-  reset: () => void;
+  /** Forget everything and load `root`'s saved searches (another vault was opened). */
+  reset: (root: string) => void;
+  /** Searches kept for this vault, newest first. */
+  saved: SavedSearch[];
+  /** Keep the current search, or let it go if it is kept already. */
+  toggleSaved: () => void;
+  removeSaved: (search: SavedSearch) => void;
+  /** Run a kept search. */
+  apply: (search: SavedSearch) => void;
+}
+
+export interface SavedSearch {
+  query: string;
+  folder: string | null;
+  tag: string | null;
+}
+
+export const sameSearch = (a: SavedSearch, b: SavedSearch) =>
+  a.query.trim() === b.query.trim() && a.folder === b.folder && a.tag === b.tag;
+
+const savedKey = (root: string) => `ornata:savedSearches:${root}`;
+let savedRoot = "";
+
+function loadSaved(root: string): SavedSearch[] {
+  try {
+    const parsed: unknown = JSON.parse(localStorage.getItem(savedKey(root)) ?? "[]");
+    return Array.isArray(parsed)
+      ? parsed.filter((s): s is SavedSearch => !!s && typeof s.query === "string")
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+function storeSaved(saved: SavedSearch[]) {
+  if (!savedRoot) return;
+  try {
+    localStorage.setItem(savedKey(savedRoot), JSON.stringify(saved));
+  } catch {
+    // Storage unavailable: kept for this session only.
+  }
 }
 
 let timer: ReturnType<typeof setTimeout> | undefined;
@@ -98,10 +137,32 @@ export const useSearch = create<SearchState>((set, get) => {
     refresh: () => {
       if (get().open && get().results) void run();
     },
-    reset: () => {
+    reset: (root) => {
       clearTimeout(timer);
       latest++;
-      set({ open: false, query: "", folder: null, tag: null, results: null, loading: false, error: null });
+      savedRoot = root;
+      set({ open: false, query: "", folder: null, tag: null, results: null, loading: false, error: null, saved: root ? loadSaved(root) : [] });
+    },
+    saved: [],
+    toggleSaved: () => {
+      const { query, folder, tag, saved } = get();
+      const current = { query: query.trim(), folder, tag };
+      if (!current.query && !folder && !tag) return;
+      const next = saved.some((s) => sameSearch(s, current))
+        ? saved.filter((s) => !sameSearch(s, current))
+        : [current, ...saved];
+      set({ saved: next });
+      storeSaved(next);
+    },
+    removeSaved: (search) => {
+      const next = get().saved.filter((s) => !sameSearch(s, search));
+      set({ saved: next });
+      storeSaved(next);
+    },
+    apply: (search) => {
+      set({ query: search.query, folder: search.folder, tag: search.tag });
+      clearTimeout(timer);
+      void run();
     },
   };
 });

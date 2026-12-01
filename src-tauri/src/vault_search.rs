@@ -6,7 +6,7 @@
 //! to a window around the first match and split into plain and matched
 //! parts, so the UI never has to index into the text. `"quoted words"` are
 //! one term. A folder and a tag narrow the notes; with no words, they list
-//! the notes they keep. Frontmatter is searched for qualifying but its lines
+//! the notes they keep; so do the `$` filters (`search_query.rs`). Frontmatter is searched for qualifying but its lines
 //! are not listed (the editor doesn't show them to jump to).
 
 use std::fs;
@@ -215,8 +215,10 @@ fn body_lines(content: &str) -> impl Iterator<Item = (usize, &str)> {
     lines.skip(skip)
 }
 
-/// One note against the query, or None when it doesn't qualify.
-fn search_note(rel: String, content: &str, terms: &[Vec<char>]) -> Option<(NoteHits, usize)> {
+/// One note against the query, or None when it doesn't qualify. With
+/// `tasks` (`$task`), only those lines are listed, all of them when there
+/// are no words.
+fn search_note(rel: String, content: &str, terms: &[Vec<char>], tasks: Option<&[usize]>) -> Option<(NoteHits, usize)> {
     let title = Path::new(&rel).file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_default();
     let title_lower = lowered(&title);
     let content_lower = lowered(content);
@@ -231,8 +233,11 @@ fn search_note(rel: String, content: &str, terms: &[Vec<char>]) -> Option<(NoteH
     let mut lines = Vec::new();
     let mut count = 0;
     for (number, line) in body_lines(content) {
+        if tasks.is_some_and(|t| !t.contains(&number)) {
+            continue;
+        }
         let ranges = matches(&lowered(line), terms);
-        if ranges.is_empty() {
+        if ranges.is_empty() && (tasks.is_none() || !terms.is_empty()) {
             continue;
         }
         count += 1;
@@ -246,10 +251,11 @@ fn search_note(rel: String, content: &str, terms: &[Vec<char>]) -> Option<(NoteH
 }
 
 pub fn search(root: &Path, query: &str, filters: &Filters) -> AppResult<SearchResults> {
-    let terms = terms(query);
+    let (query, extra) = crate::search_query::parse(query);
+    let terms = terms(&query);
     let tag = filters.tag.as_deref().map(|t| t.trim_start_matches('#').to_lowercase()).filter(|t| !t.is_empty());
     let folder = filters.folder.as_deref().map(|f| f.trim_matches('/')).filter(|f| !f.is_empty());
-    if terms.is_empty() && tag.is_none() && folder.is_none() {
+    if terms.is_empty() && tag.is_none() && folder.is_none() && !extra.any() {
         return Ok(SearchResults::default());
     }
     let start = match folder {
@@ -257,13 +263,23 @@ pub fn search(root: &Path, query: &str, filters: &Filters) -> AppResult<SearchRe
         None => notes_root(root),
     };
     let mut found: Vec<(NoteHits, usize)> = Vec::new();
-    walk(root, &start, &mut |rel, content| {
+    let now = std::time::SystemTime::now();
+    // `$updated` is decided by the file's time, before it is read.
+    let fresh = |meta: &fs::Metadata| meta.modified().map_or(true, |m| extra.accepts_mtime(m, now));
+    walk(root, &start, &fresh, &mut |rel, content| {
         if let Some(tag) = &tag {
             if !extract_tags(content).contains(tag) {
                 return;
             }
         }
-        if let Some(hit) = search_note(rel, content, &terms) {
+        if !extra.accepts_words(content) {
+            return;
+        }
+        let tasks = extra.task_lines(&rel, content);
+        if tasks.as_ref().is_some_and(Vec::is_empty) {
+            return;
+        }
+        if let Some(hit) = search_note(rel, content, &terms, tasks.as_deref()) {
             found.push(hit);
         }
     })?;
@@ -280,7 +296,7 @@ pub fn search(root: &Path, query: &str, filters: &Filters) -> AppResult<SearchRe
     Ok(SearchResults { notes, total_lines, total_notes })
 }
 
-fn walk(root: &Path, dir: &Path, visit: &mut dyn FnMut(String, &str)) -> AppResult<()> {
+fn walk(root: &Path, dir: &Path, accept: &dyn Fn(&fs::Metadata) -> bool, visit: &mut dyn FnMut(String, &str)) -> AppResult<()> {
     let Ok(entries) = fs::read_dir(dir) else {
         return Ok(());
     };
@@ -290,8 +306,11 @@ fn walk(root: &Path, dir: &Path, visit: &mut dyn FnMut(String, &str)) -> AppResu
             continue;
         }
         if path.is_dir() {
-            walk(root, &path, visit)?;
+            walk(root, &path, accept, visit)?;
         } else if path.extension().is_some_and(|e| e == "md") {
+            if !entry.metadata().is_ok_and(|meta| accept(&meta)) {
+                continue;
+            }
             let content = fs::read_to_string(&path).unwrap_or_default();
             visit(rel_of(root, &path)?, &content);
         }

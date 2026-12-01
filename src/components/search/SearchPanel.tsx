@@ -1,16 +1,33 @@
-import { IconArrowLeft, IconChevronDown, IconFolder, IconHash, IconX } from "@tabler/icons-react";
+import { IconArrowLeft, IconBookmark, IconBookmarkFilled, IconChevronDown, IconFolder, IconHash, IconX } from "@tabler/icons-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ipc } from "@/lib/ipc";
 import { vaultNote } from "@/lib/noteRef";
+import type { MessageKey } from "@/lib/i18n";
 import type { SearchNote, SearchPart, TagCount, TreeNode } from "@/lib/types";
 import { cx } from "@/lib/utils";
 import { useT } from "@/stores/locale";
-import { useSearch } from "@/stores/search";
+import { sameSearch, useSearch, type SavedSearch } from "@/stores/search";
 import { useTabs } from "@/stores/tabs";
 import { useVault } from "@/stores/vault";
 
 /** Lines shown per note before "N more". */
 const FOLDED_LINES = 5;
+
+/** The `$` filters (`search_query.rs`), offered while one is typed. */
+const SYNTAX: { text: string; label: MessageKey }[] = [
+  { text: "$updated:7d", label: "search.syntax.updated" },
+  { text: "$updated:today", label: "search.syntax.today" },
+  { text: "$updated:>30d", label: "search.syntax.stale" },
+  { text: "$task", label: "search.syntax.task" },
+  { text: "$task:done", label: "search.syntax.taskDone" },
+  { text: "$words:>500", label: "search.syntax.words" },
+];
+
+/** The word being typed at the end of the query, when it starts a filter. */
+function typedFilter(query: string): string | null {
+  const word = /(?:^|\s)(\$\S*)$/.exec(query)?.[1];
+  return word ?? null;
+}
 
 /** A row the keyboard can land on: a note's title or one of its lines. */
 type Row = { note: SearchNote; line: number | null; reveal: string | null };
@@ -54,6 +71,16 @@ export function SearchPanel() {
   const [tags, setTags] = useState<TagCount[]>([]);
   const [unfolded, setUnfolded] = useState<Set<string>>(new Set());
   const [selected, setSelected] = useState(-1);
+  const saved = useSearch((s) => s.saved);
+  const current: SavedSearch = { query: query.trim(), folder, tag };
+  const searching = !!(current.query || folder || tag);
+  const isSaved = saved.some((s) => sameSearch(s, current));
+  const typing = typedFilter(query);
+  const offers = typing === null ? [] : SYNTAX.filter((f) => f.text.startsWith(typing.toLowerCase()) && f.text !== typing);
+  const takeFilter = (text: string) => {
+    useSearch.getState().setQuery(`${query.slice(0, query.length - (typing?.length ?? 0))}${text} `);
+    input.current?.focus();
+  };
 
   useEffect(() => {
     input.current?.focus();
@@ -149,6 +176,18 @@ export function SearchPanel() {
               </button>
             )}
           </div>
+          {searching && (
+            <button
+              type="button"
+              aria-label={t(isSaved ? "search.unsave" : "search.save")}
+              title={t(isSaved ? "search.unsave" : "search.save")}
+              aria-pressed={isSaved}
+              onClick={() => useSearch.getState().toggleSaved()}
+              className="grid h-7 w-7 shrink-0 place-items-center rounded-md text-faint transition-colors hover:bg-hover hover:text-ink"
+            >
+              {isSaved ? <IconBookmarkFilled size={14} /> : <IconBookmark size={14} stroke={1.75} />}
+            </button>
+          )}
         </div>
         <div className="mt-1.5 flex gap-1">
           <FilterSelect
@@ -168,7 +207,63 @@ export function SearchPanel() {
         </div>
       </div>
 
+      {offers.length > 0 && (
+        <div className="mx-2 mb-2 rounded-md border border-line-soft bg-bg p-1">
+          {offers.map((offer) => (
+            <button
+              key={offer.text}
+              type="button"
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => takeFilter(offer.text)}
+              className="flex w-full items-baseline gap-2 rounded px-1.5 py-1 text-left transition-colors hover:bg-hover"
+            >
+              <code className="shrink-0 font-mono text-[11.5px] text-ink">{offer.text}</code>
+              <span className="min-w-0 truncate text-[11px] text-faint">{t(offer.label)}</span>
+            </button>
+          ))}
+        </div>
+      )}
+
       <div ref={list} className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
+        {!results && !searching && saved.length > 0 && (
+          <div className="pb-2">
+            <div className="px-2 pb-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-faint">{t("search.saved")}</div>
+            {saved.map((search) => (
+              <div
+                key={`${search.query}\n${search.folder ?? ""}\n${search.tag ?? ""}`}
+                role="button"
+                tabIndex={0}
+                onClick={() => useSearch.getState().apply(search)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") useSearch.getState().apply(search);
+                }}
+                className="group flex w-full cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 text-left text-[12.5px] text-ink transition-colors hover:bg-hover"
+              >
+                <IconBookmark size={12} stroke={2} className="shrink-0 text-faint" />
+                <span className="min-w-0 flex-1 truncate">
+                  {search.query || "—"}
+                  {(search.folder || search.tag) && (
+                    <span className="text-faint">
+                      {search.folder ? ` · ${search.folder}` : ""}
+                      {search.tag ? ` · #${search.tag}` : ""}
+                    </span>
+                  )}
+                </span>
+                <button
+                  type="button"
+                  aria-label={t("search.unsave")}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    useSearch.getState().removeSaved(search);
+                  }}
+                  className="shrink-0 rounded p-0.5 text-faint opacity-0 transition-opacity hover:text-ink group-hover:opacity-100"
+                >
+                  <IconX size={12} stroke={2} />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
         {error ? (
           <p className="px-2 py-2 text-[12px] text-muted">{error}</p>
         ) : !results ? (

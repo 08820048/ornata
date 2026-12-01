@@ -124,3 +124,30 @@ fn the_reveal_text_drops_inline_markdown() {
     assert_eq!(visible("see **the** [plan](a/b.md) and `code` ![img](x.png)"), "see the plan and code");
     assert_eq!(visible("a [b] c (d)"), "a [b] c (d)");
 }
+
+#[test]
+fn task_filter_lists_open_tasks_and_words_narrow_them() {
+    let (_dir, root) = vault(&[
+        ("p/Tasks.md", "- [ ] ship it !urgent\n- [ ] later !low\n- [x] old !urgent\nnote about !urgent\n"),
+        ("q.md", "- [x] all done\n"),
+    ]);
+    let all = search(&root, "$task", &Filters::default()).unwrap();
+    assert_eq!(all.total_notes, 1);
+    assert_eq!(all.notes[0].lines.iter().map(|l| l.line).collect::<Vec<_>>(), [0, 1]);
+
+    let urgent = search(&root, "$task !urgent", &Filters::default()).unwrap();
+    assert_eq!(urgent.notes[0].lines.iter().map(|l| l.line).collect::<Vec<_>>(), [0]);
+    assert_eq!(marked(&urgent.notes[0].lines[0].parts), "- [ ] ship it [!urgent]");
+
+    let done = search(&root, "$task:done", &Filters::default()).unwrap();
+    assert_eq!(done.total_notes, 2);
+}
+
+#[test]
+fn updated_and_words_filter_notes() {
+    let (_dir, root) = vault(&[("a.md", "one two three\n"), ("b.md", "one\n")]);
+    assert_eq!(search(&root, "$updated:1d", &Filters::default()).unwrap().total_notes, 2);
+    assert_eq!(search(&root, "$updated:>1d", &Filters::default()).unwrap().total_notes, 0);
+    let long = search(&root, "one $words:>2", &Filters::default()).unwrap();
+    assert_eq!(long.notes.iter().map(|n| n.rel.as_str()).collect::<Vec<_>>(), ["a.md"]);
+}

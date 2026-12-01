@@ -52,7 +52,7 @@ export function Sidebar() {
   useEffect(() => {
     if (root) useProjects.getState().restore(root);
     // Another vault: its search starts empty.
-    useSearch.getState().reset();
+    useSearch.getState().reset(root);
   }, [root]);
   useEffect(() => {
     if (useProjects.getState().root) void useProjects.getState().load();
