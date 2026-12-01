@@ -22,7 +22,7 @@ import { hrefToRel } from "@/lib/noteLinks";
 import type { Issue, IssueStatus } from "@/lib/types";
 import { cx } from "@/lib/utils";
 import { useT } from "@/stores/locale";
-import { AgentBadge, PriorityIcon, STATUSES, StampLabel, StatusIcon } from "./issueIcons";
+import { AgentBadge, ClaimBadge, PriorityIcon, STATUSES, StampLabel, StatusIcon, useStale } from "./issueIcons";
 
 const keyOf = (issue: Issue) => `${issue.rel}:${issue.line}`;
 
@@ -197,6 +197,7 @@ function DraggableCard({
 }
 
 function Card({ issue, overlay }: { issue: Issue; overlay?: boolean }) {
+  const stale = useStale(issue);
   const closed = issue.status === "done" || issue.status === "canceled";
   const parts = parseInline(issue.title, issue.rel);
   const linked = /^\[[^\]]+\]\(([^)\s]+)\)$/.exec(issue.title.trim());
@@ -210,6 +211,7 @@ function Card({ issue, overlay }: { issue: Issue; overlay?: boolean }) {
       className={cx(
         "min-w-0 cursor-pointer overflow-hidden rounded-md border border-line-soft bg-bg px-2.5 py-2 transition-colors duration-100 hover:border-line",
         overlay && "shadow-lg shadow-black/10",
+        stale && "opacity-60",
       )}
     >
       <div
@@ -227,7 +229,7 @@ function Card({ issue, overlay }: { issue: Issue; overlay?: boolean }) {
       </div>
       <div className="mt-1.5 flex items-center gap-1.5 text-[11px] text-faint">
         <span className="min-w-0 flex-1 truncate">{where}</span>
-        {issue.agent && <AgentBadge name={issue.agent} />}
+        <ClaimBadge issue={issue} />
         {issue.doneBy && <AgentBadge name={issue.doneBy} done />}
         {issue.tags.slice(0, 2).map((tag) => (
           <span key={tag} className="shrink-0 rounded bg-sunken px-1.5 leading-[16px] text-muted">

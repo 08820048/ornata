@@ -89,6 +89,8 @@ fn handshake_then_tools_work_over_http() {
     assert_eq!(activity.last_client, "claude-code");
     assert_eq!(activity.sessions, 1);
     assert!(activity.last_seen_ms > 0);
+    assert_eq!(server.clients_since(0), vec!["claude-code".to_string()]);
+    assert!(server.clients_since(u64::MAX).is_empty(), "only clients heard from since then");
     server.stop();
 }
 

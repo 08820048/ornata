@@ -210,6 +210,7 @@ export const ipc = {
   recordUsage: (event: string) => call<void>("record_usage", { event }),
   setOpeningNotes: (keys: string[]) => call<void>("set_opening_notes", { keys }),
   takeCrashedNotes: () => call<string[]>("take_crashed_notes"),
+  agentsOnline: () => call<string[]>("agents_online"),
   getParagraphFocus: () => call<boolean>("get_paragraph_focus"),
   setParagraphFocus: (enabled: boolean) => call<void>("set_paragraph_focus", { enabled }),
   getTypewriterScroll: () => call<boolean>("get_typewriter_scroll"),

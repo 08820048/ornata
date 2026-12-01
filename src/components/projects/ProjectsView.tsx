@@ -10,6 +10,8 @@ import { ipc } from "@/lib/ipc";
 import { hrefToRel } from "@/lib/noteLinks";
 import { agentBrief, issuePage } from "@/lib/agentBrief";
 import { isPromoted, promoteIssue } from "@/lib/promoteIssue";
+import { staleClaims } from "@/lib/staleClaims";
+import { flattenNotes } from "@/lib/tree";
 import { NOTES_CHANGED, notifyNotesChanged } from "@/lib/vaultEvents";
 import type { Issue, IssuePriority, IssueStatus } from "@/lib/types";
 import { cx } from "@/lib/utils";
@@ -17,7 +19,7 @@ import { useT } from "@/stores/locale";
 import { useProjects } from "@/stores/projects";
 import { useVault } from "@/stores/vault";
 import { BoardView, NewCard } from "./BoardView";
-import { AgentBadge, PRIORITIES, PRIORITY_ICONS, PriorityIcon, STATUSES, STATUS_ICONS, StampLabel, StatusIcon, nextStatus } from "./issueIcons";
+import { AgentBadge, ClaimBadge, PRIORITIES, PRIORITY_ICONS, PriorityIcon, STATUSES, STATUS_ICONS, StaleClaims, StampLabel, StatusIcon, nextStatus, useStale } from "./issueIcons";
 
 type Filter = "open" | "all";
 
@@ -181,141 +183,174 @@ export function ProjectsView({ active }: { active: boolean }) {
     }
   };
 
+  // Who is connected is only asked while a claimed task is in progress, and
+  // again each minute, since a claim goes stale by the clock too.
+  const claimed = !!issues?.some((i) => i.status === "doing" && i.agent);
+  const [online, setOnline] = useState<{ names: Set<string>; at: number } | null>(null);
+  useEffect(() => {
+    if (!active || !claimed) return;
+    let off = false;
+    const check = () =>
+      ipc
+        .agentsOnline()
+        .then((names) => !off && setOnline({ names: new Set(names), at: Date.now() }))
+        .catch(() => undefined);
+    void check();
+    const timer = window.setInterval(check, 60_000);
+    return () => {
+      off = true;
+      window.clearInterval(timer);
+    };
+  }, [active, claimed, nonce]);
+  const tree = useVault((s) => s.tree);
+  const stale = useMemo(() => {
+    if (!claimed || !online || !issues) return new Set<string>();
+    const modified = new Map(flattenNotes(tree).map((n) => [n.rel, n.modifiedMs]));
+    return staleClaims(issues, online.names, (rel) => modified.get(rel), online.at);
+  }, [claimed, online, issues, tree]);
+  const staleValue = useMemo(
+    () => ({ stale, release: (issue: Issue) => void setStatus(issue, "todo") }),
+    // setStatus only reads state through setters and the issue it is given.
+    [stale],
+  );
+
   if (!selected || !project) {
     return <Centered>{t("projects.pick")}</Centered>;
   }
 
   return (
-    <div className="absolute inset-0 overflow-y-auto">
-      <div className={cx("mx-auto w-full px-8 pb-16 pt-10", mode === "board" ? "max-w-[1180px]" : "max-w-[760px]")}>
-        <header className="mb-6">
-          <h1 className="note-title text-[26px] font-[680] leading-[1.14] tracking-[-0.025em] text-ink">{project.name}</h1>
-          <div className="mt-3 flex items-center gap-3">
-            <div className="h-1 flex-1 overflow-hidden rounded-full bg-sunken">
-              <div
-                className="h-full rounded-full bg-ink/70 transition-[width] duration-150 ease-out"
-                style={{ width: `${counted.length ? (done / counted.length) * 100 : 0}%` }}
-              />
-            </div>
-            <span className="shrink-0 text-[12px] tabular-nums text-muted">
-              {t("projects.progress", { done, total: counted.length })}
-            </span>
-            <div className="flex shrink-0 rounded-md bg-sunken p-0.5">
-              {(["list", "board"] as const).map((value) => {
-                const Icon = value === "list" ? IconList : IconLayoutKanban;
-                return (
+    <StaleClaims.Provider value={staleValue}>
+      <div className="absolute inset-0 overflow-y-auto">
+        <div className={cx("mx-auto w-full px-8 pb-16 pt-10", mode === "board" ? "max-w-[1180px]" : "max-w-[760px]")}>
+          <header className="mb-6">
+            <h1 className="note-title text-[26px] font-[680] leading-[1.14] tracking-[-0.025em] text-ink">{project.name}</h1>
+            <div className="mt-3 flex items-center gap-3">
+              <div className="h-1 flex-1 overflow-hidden rounded-full bg-sunken">
+                <div
+                  className="h-full rounded-full bg-ink/70 transition-[width] duration-150 ease-out"
+                  style={{ width: `${counted.length ? (done / counted.length) * 100 : 0}%` }}
+                />
+              </div>
+              <span className="shrink-0 text-[12px] tabular-nums text-muted">
+                {t("projects.progress", { done, total: counted.length })}
+              </span>
+              <div className="flex shrink-0 rounded-md bg-sunken p-0.5">
+                {(["list", "board"] as const).map((value) => {
+                  const Icon = value === "list" ? IconList : IconLayoutKanban;
+                  return (
+                    <button
+                      key={value}
+                      type="button"
+                      aria-pressed={mode === value}
+                      aria-label={t(value === "list" ? "projects.viewList" : "projects.viewBoard")}
+                      title={t(value === "list" ? "projects.viewList" : "projects.viewBoard")}
+                      onClick={() => pickMode(value)}
+                      className={cx(
+                        "grid h-5 w-7 place-items-center rounded-[5px] transition-colors duration-100",
+                        mode === value ? "bg-bg text-ink shadow-sm" : "text-muted hover:text-ink",
+                      )}
+                    >
+                      <Icon size={13} stroke={1.75} />
+                    </button>
+                  );
+                })}
+              </div>
+              {mode === "list" && (
+              <div className="flex shrink-0 rounded-md bg-sunken p-0.5">
+                {(["open", "all"] as const).map((value) => (
                   <button
                     key={value}
                     type="button"
-                    aria-pressed={mode === value}
-                    aria-label={t(value === "list" ? "projects.viewList" : "projects.viewBoard")}
-                    title={t(value === "list" ? "projects.viewList" : "projects.viewBoard")}
-                    onClick={() => pickMode(value)}
+                    aria-pressed={filter === value}
+                    onClick={() => setFilter(value)}
                     className={cx(
-                      "grid h-5 w-7 place-items-center rounded-[5px] transition-colors duration-100",
-                      mode === value ? "bg-bg text-ink shadow-sm" : "text-muted hover:text-ink",
+                      "rounded-[5px] px-2.5 py-0.5 text-[12px] transition-colors duration-100",
+                      filter === value ? "bg-bg text-ink shadow-sm" : "text-muted hover:text-ink",
                     )}
                   >
-                    <Icon size={13} stroke={1.75} />
+                    {t(value === "open" ? "projects.filterOpen" : "projects.filterAll")}
                   </button>
-                );
-              })}
+                ))}
+              </div>
+              )}
             </div>
-            {mode === "list" && (
-            <div className="flex shrink-0 rounded-md bg-sunken p-0.5">
-              {(["open", "all"] as const).map((value) => (
-                <button
-                  key={value}
-                  type="button"
-                  aria-pressed={filter === value}
-                  onClick={() => setFilter(value)}
-                  className={cx(
-                    "rounded-[5px] px-2.5 py-0.5 text-[12px] transition-colors duration-100",
-                    filter === value ? "bg-bg text-ink shadow-sm" : "text-muted hover:text-ink",
-                  )}
-                >
-                  {t(value === "open" ? "projects.filterOpen" : "projects.filterAll")}
-                </button>
-              ))}
-            </div>
-            )}
-          </div>
-        </header>
+          </header>
 
-        {mode === "list" && !failed && (
-          <div className="mb-6">
-            {adding ? (
-              <NewCard onSubmit={(text) => addIssue("todo", text)} onClose={() => setAdding(false)} />
-            ) : (
+          {mode === "list" && !failed && (
+            <div className="mb-6">
+              {adding ? (
+                <NewCard onSubmit={(text) => addIssue("todo", text)} onClose={() => setAdding(false)} />
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setAdding(true)}
+                  className="press flex items-center gap-1.5 rounded-md px-1.5 py-1 text-[12.5px] text-faint transition-colors duration-100 hover:bg-hover hover:text-ink"
+                >
+                  <IconPlus size={14} stroke={1.75} />
+                  {t("projects.addTask")}
+                </button>
+              )}
+            </div>
+          )}
+          {failed && <p className="py-8 text-center text-[13px] text-faint">{t("projects.loadFailed")}</p>}
+          {mode === "list" && !failed && issues?.length === 0 && (
+            <Empty text={t("projects.noIssues")} hint={t("projects.syntax")} />
+          )}
+          {!failed && issues && mode === "board" && (
+            <BoardView issues={issues} onStatus={setStatus} onMove={moveIssue} onAdd={addIssue} onMenu={(issue, at) => setMenu({ issue, at })} />
+          )}
+          {mode === "list" && !failed && issues && issues.length > 0 && groups.length === 0 && (
+            <Empty text={t("projects.allDone")} />
+          )}
+
+          {mode === "list" && groups.map((group) => (
+            <section key={group.rel} className="mb-8">
               <button
                 type="button"
-                onClick={() => setAdding(true)}
-                className="press flex items-center gap-1.5 rounded-md px-1.5 py-1 text-[12.5px] text-faint transition-colors duration-100 hover:bg-hover hover:text-ink"
+                onClick={() => openNoteAt(group.rel, group.rel)}
+                className="mb-2 flex items-center gap-1.5 text-[11.5px] font-medium text-faint transition-colors duration-100 hover:text-ink"
               >
-                <IconPlus size={14} stroke={1.75} />
-                {t("projects.addTask")}
+                <IconFileText size={12} stroke={2} className="shrink-0" />
+                <span className="truncate">{group.rel.replace(/\.md$/i, "")}</span>
               </button>
-            )}
-          </div>
+              <ul>
+                {group.issues.map((issue) => (
+                  <IssueRow
+                    key={`${issue.rel}:${issue.line}`}
+                    issue={issue}
+                    onStatus={setStatus}
+                    onMenu={(issue, at) => setMenu({ issue, at })}
+                  />
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
+        {menu && (
+          <ContextMenu
+            position={menu.at}
+            onClose={() => setMenu(null)}
+            items={[
+              ...STATUSES.map((status) => ({
+                label: t(`projects.status.${status}`),
+                icon: STATUS_ICONS[status],
+                onSelect: () => void setStatus(menu.issue, status),
+              })),
+              ...PRIORITIES.map((priority) => ({
+                label: t(`projects.priority.${priority}`),
+                icon: PRIORITY_ICONS[priority],
+                onSelect: () => void setPriority(menu.issue, priority),
+              })),
+              { label: t("projects.priority.none"), icon: IconCircleOff, onSelect: () => void setPriority(menu.issue, null) },
+              { label: t("projects.copyBrief"), icon: IconClipboardCopy, onSelect: () => void copyBrief(menu.issue) },
+              ...(isPromoted(menu.issue)
+                ? []
+                : [{ label: t("projects.promote"), icon: IconFileArrowRight, onSelect: () => void promote(menu.issue) }]),
+            ]}
+          />
         )}
-        {failed && <p className="py-8 text-center text-[13px] text-faint">{t("projects.loadFailed")}</p>}
-        {mode === "list" && !failed && issues?.length === 0 && (
-          <Empty text={t("projects.noIssues")} hint={t("projects.syntax")} />
-        )}
-        {!failed && issues && mode === "board" && (
-          <BoardView issues={issues} onStatus={setStatus} onMove={moveIssue} onAdd={addIssue} onMenu={(issue, at) => setMenu({ issue, at })} />
-        )}
-        {mode === "list" && !failed && issues && issues.length > 0 && groups.length === 0 && (
-          <Empty text={t("projects.allDone")} />
-        )}
-
-        {mode === "list" && groups.map((group) => (
-          <section key={group.rel} className="mb-8">
-            <button
-              type="button"
-              onClick={() => openNoteAt(group.rel, group.rel)}
-              className="mb-2 flex items-center gap-1.5 text-[11.5px] font-medium text-faint transition-colors duration-100 hover:text-ink"
-            >
-              <IconFileText size={12} stroke={2} className="shrink-0" />
-              <span className="truncate">{group.rel.replace(/\.md$/i, "")}</span>
-            </button>
-            <ul>
-              {group.issues.map((issue) => (
-                <IssueRow
-                  key={`${issue.rel}:${issue.line}`}
-                  issue={issue}
-                  onStatus={setStatus}
-                  onMenu={(issue, at) => setMenu({ issue, at })}
-                />
-              ))}
-            </ul>
-          </section>
-        ))}
       </div>
-      {menu && (
-        <ContextMenu
-          position={menu.at}
-          onClose={() => setMenu(null)}
-          items={[
-            ...STATUSES.map((status) => ({
-              label: t(`projects.status.${status}`),
-              icon: STATUS_ICONS[status],
-              onSelect: () => void setStatus(menu.issue, status),
-            })),
-            ...PRIORITIES.map((priority) => ({
-              label: t(`projects.priority.${priority}`),
-              icon: PRIORITY_ICONS[priority],
-              onSelect: () => void setPriority(menu.issue, priority),
-            })),
-            { label: t("projects.priority.none"), icon: IconCircleOff, onSelect: () => void setPriority(menu.issue, null) },
-            { label: t("projects.copyBrief"), icon: IconClipboardCopy, onSelect: () => void copyBrief(menu.issue) },
-            ...(isPromoted(menu.issue)
-              ? []
-              : [{ label: t("projects.promote"), icon: IconFileArrowRight, onSelect: () => void promote(menu.issue) }]),
-          ]}
-        />
-      )}
-    </div>
+    </StaleClaims.Provider>
   );
 }
 
@@ -329,6 +364,7 @@ function IssueRow({
   onMenu: (issue: Issue, at: MenuPosition) => void;
 }) {
   const t = useT();
+  const stale = useStale(issue);
   const closed = issue.status === "done" || issue.status === "canceled";
   const parts = parseInline(issue.title, issue.rel);
   // A line that is just a link to a note (`- [ ] [Spec](spec.md)`) is an
@@ -343,7 +379,7 @@ function IssueRow({
 
   return (
     <li
-      className="group flex items-start gap-1 rounded-md transition-colors duration-100 hover:bg-hover"
+      className={cx("group flex items-start gap-1 rounded-md transition-colors duration-100 hover:bg-hover", stale && "opacity-60")}
       style={{ paddingLeft: issue.depth * 20 }}
       onContextMenu={menuAt}
     >
@@ -392,7 +428,7 @@ function IssueRow({
             {issue.notes.length}
           </span>
         )}
-        {issue.agent && <AgentBadge name={issue.agent} />}
+        <ClaimBadge issue={issue} />
         {issue.doneBy && <AgentBadge name={issue.doneBy} done />}
         {issue.tags.map((tag) => (
           <span key={tag} className="shrink-0 rounded bg-sunken px-1.5 text-[11px] leading-[18px] text-muted">

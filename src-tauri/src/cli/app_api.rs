@@ -245,6 +245,37 @@ pub fn mcp_status(app: AppHandle, server: State<'_, McpServer>) -> AppResult<Mcp
     })
 }
 
+/// How long an HTTP client counts as online after its last request.
+const HTTP_ONLINE_MS: u64 = 15 * 60 * 1000;
+
+/// Agents working in the open vault right now, as their claims spell them:
+/// stdio sessions that are still running, and HTTP clients heard from in the
+/// last 15 minutes. Async: checking a session's process spawns `kill -0`.
+#[tauri::command]
+pub async fn agents_online(app: AppHandle) -> AppResult<Vec<String>> {
+    let config = config::load(&app);
+    let dir = app.path().app_config_dir().map_err(|e| AppError::Other(e.to_string()))?;
+    let http = match app.state::<McpServer>().0.lock().ok().as_deref() {
+        Some(Some(handle)) => handle.clients_since(http::now_ms().saturating_sub(HTTP_ONLINE_MS)),
+        _ => Vec::new(),
+    };
+    let stdio = tauri::async_runtime::spawn_blocking(move || {
+        config.vault_path.as_deref().map(|v| live_sessions(&sessions_dir(&dir), v)).unwrap_or_default()
+    })
+    .await
+    .map_err(|e| AppError::Other(e.to_string()))?;
+    let mut names: Vec<String> = stdio
+        .into_iter()
+        .map(|s| s.client)
+        .chain(http)
+        .map(|name| crate::issues::claim_name(&name))
+        .filter(|name| !name.is_empty())
+        .collect();
+    names.sort();
+    names.dedup();
+    Ok(names)
+}
+
 #[tauri::command]
 pub fn mcp_set_access(app: AppHandle, access: CliAccess) -> AppResult<()> {
     let mut config = config::load(&app);

@@ -51,6 +51,9 @@ pub struct Activity {
 #[derive(Default)]
 struct Sessions {
     clients: HashMap<String, String>,
+    /// Client name → when it last sent a request (ms): HTTP sessions are
+    /// rarely closed, so being heard from lately is what "online" means here.
+    seen: HashMap<String, u64>,
     order: VecDeque<String>,
     activity: Activity,
 }
@@ -88,6 +91,14 @@ impl ServerHandle {
         self.state.lock().map(|s| s.activity.clone()).unwrap_or_default()
     }
 
+    /// Clients that sent a request at or after `since_ms`.
+    pub fn clients_since(&self, since_ms: u64) -> Vec<String> {
+        self.state
+            .lock()
+            .map(|s| s.seen.iter().filter(|(_, at)| **at >= since_ms).map(|(name, _)| name.clone()).collect())
+            .unwrap_or_default()
+    }
+
     /// Stop listening; returns once the port is released.
     pub fn stop(mut self) {
         self.stop.store(true, Ordering::SeqCst);
@@ -103,7 +114,7 @@ impl Drop for ServerHandle {
     }
 }
 
-fn now_ms() -> u64 {
+pub fn now_ms() -> u64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0)
 }
 
@@ -273,8 +284,12 @@ fn handle(mut request: Request, port: u16, token: &TokenSource, provider: &Provi
         } else if let Some(known) = session.as_ref().and_then(|id| state.clients.get(id)) {
             client = known.clone();
         }
-        state.activity.last_seen_ms = now_ms();
+        let now = now_ms();
+        state.activity.last_seen_ms = now;
         state.activity.sessions = state.clients.len();
+        if !client.is_empty() && (state.seen.len() < MAX_SESSIONS || state.seen.contains_key(&client)) {
+            state.seen.insert(client.clone(), now);
+        }
     }
 
     let Some(target) = provider() else {

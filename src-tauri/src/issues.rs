@@ -400,6 +400,11 @@ pub fn set_issue_status(
     })
 }
 
+/// An MCP client's name as it is written in a `+name` claim.
+pub fn claim_name(agent: &str) -> String {
+    agent.trim().replace(char::is_whitespace, "-").chars().filter(|c| word_char(*c)).collect()
+}
+
 /// Mark the task as in progress and claimed by `agent` (shown on the board).
 pub fn claim_issue(
     root: &Path,
@@ -409,7 +414,7 @@ pub fn claim_issue(
     agent: &str,
     forced: bool,
 ) -> AppResult<()> {
-    let name: String = agent.trim().replace(char::is_whitespace, "-").chars().filter(|c| word_char(*c)).collect();
+    let name = claim_name(agent);
     if !name.chars().next().is_some_and(char::is_alphabetic) {
         return Err(AppError::InvalidInput("agent name must start with a letter".into()));
     }

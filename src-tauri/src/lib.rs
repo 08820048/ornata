@@ -81,6 +81,7 @@ pub fn run() {
         .manage(reveal::ExportedFiles::default())
         .invoke_handler(tauri::generate_handler![
             cli::app_api::mcp_status,
+            cli::app_api::agents_online,
             cli::app_api::mcp_set_access,
             cli::app_api::mcp_server_start,
             cli::app_api::mcp_server_stop,

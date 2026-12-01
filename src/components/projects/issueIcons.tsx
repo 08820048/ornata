@@ -13,6 +13,8 @@ import {
   IconRobot,
   type Icon as TablerIcon,
 } from "@tabler/icons-react";
+import { createContext, useContext } from "react";
+import { issueKey } from "@/lib/staleClaims";
 import { shownStamp, stampDay, stampText } from "@/lib/stamps";
 import { agentLogo, agentLogoArt } from "./agentLogos";
 import type { Issue, IssuePriority, IssueStatus } from "@/lib/types";
@@ -106,6 +108,44 @@ export function AgentBadge({ name, done }: { name: string; done?: boolean }) {
       <AgentMark name={name} />
       {name}
     </span>
+  );
+}
+
+/** Claims left behind by their agent (`staleClaims`), and how to hand one back. */
+export const StaleClaims = createContext<{ stale: ReadonlySet<string>; release: (issue: Issue) => void }>({
+  stale: new Set(),
+  release: () => undefined,
+});
+
+export function useStale(issue: Issue) {
+  return useContext(StaleClaims).stale.has(issueKey(issue));
+}
+
+/**
+ * The claiming agent's badge; once the claim is left behind, a faded badge
+ * that moves the task back to To do when clicked.
+ */
+export function ClaimBadge({ issue }: { issue: Issue }) {
+  const t = useT();
+  const { stale, release } = useContext(StaleClaims);
+  if (!issue.agent) return null;
+  if (!stale.has(issueKey(issue))) return <AgentBadge name={issue.agent} />;
+  return (
+    <button
+      type="button"
+      title={t("projects.claimStaleHint", { name: issue.agent })}
+      onClick={(event) => {
+        event.stopPropagation();
+        release(issue);
+      }}
+      onPointerDown={(event) => event.stopPropagation()}
+      className="press flex shrink-0 items-center gap-1 rounded border border-dashed border-line px-1.5 text-[11px] leading-[16px] text-faint transition-colors hover:border-muted hover:text-ink"
+    >
+      <span className="opacity-60">
+        <AgentMark name={issue.agent} />
+      </span>
+      {t("projects.claimStale")}
+    </button>
   );
 }
 
