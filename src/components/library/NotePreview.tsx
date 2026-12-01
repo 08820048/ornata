@@ -112,27 +112,39 @@ function Block({ block }: { block: PreviewBlock }) {
   }
 }
 
+/** Images hosted on the web (an image-upload host, a pasted link): drawn as they are. */
+const WEB_IMAGE = /^https?:\/\//i;
+
 /**
- * A vault image at thumbnail size. Remote images stay a placeholder: opening
- * the library must not send a request for every picture in a folder.
+ * An image at thumbnail size: a vault image through the asset protocol, a web
+ * one by its URL. Pages are only built once their card nears the viewport
+ * (`ready`), and the img is lazy, so opening a folder fetches the pictures of
+ * the cards on screen, not of every note in it. Anything else (another
+ * scheme, an absolute path) or a picture that fails to load stays a blank.
  */
 function PreviewImage({ src }: { src: string }) {
   const root = useVault((s) => s.root);
   const [failed, setFailed] = useState(false);
-  if (failed || !root || isRemoteSource(src)) return <div className="library-image-blank" />;
+  const web = WEB_IMAGE.test(src);
+  if (failed || (!web && (!root || isRemoteSource(src)))) {
+    return <div className="library-image-blank" />;
+  }
   let path = src;
-  try {
-    path = decodeURI(src);
-  } catch {
-    // Not percent-encoded after all; use it as written.
+  if (!web) {
+    try {
+      path = decodeURI(src);
+    } catch {
+      // Not percent-encoded after all; use it as written.
+    }
   }
   return (
     <img
-      src={convertFileSrc(resolveAssetPath(root, path))}
+      src={web ? src : convertFileSrc(resolveAssetPath(root!, path))}
       alt=""
       loading="lazy"
       decoding="async"
       draggable={false}
+      referrerPolicy={web ? "no-referrer" : undefined}
       onError={() => setFailed(true)}
       className="library-image"
     />
