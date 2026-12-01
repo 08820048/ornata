@@ -658,6 +658,24 @@ pub fn set_usage_stats(app: AppHandle, enabled: bool) -> AppResult<()> {
     config::save(&app, &cfg)
 }
 
+fn config_dir(app: &AppHandle) -> AppResult<PathBuf> {
+    app.path().app_config_dir().map_err(|e| AppError::Other(e.to_string()))
+}
+
+/// The notes the main window is taking in right now (`open_guard`). Sync on
+/// purpose: commands of this kind run in order, so the file never goes back
+/// to an older set.
+#[tauri::command]
+pub fn set_opening_notes(app: AppHandle, keys: Vec<String>) -> AppResult<()> {
+    Ok(crate::open_guard::write(&config_dir(&app)?, &keys)?)
+}
+
+/// The notes that were opening when the last run went down; taken once.
+#[tauri::command]
+pub fn take_crashed_notes(app: AppHandle) -> Vec<String> {
+    config_dir(&app).map(|dir| crate::open_guard::take(&dir)).unwrap_or_default()
+}
+
 /// Count one use of an app feature; names outside `usage::FEATURES` are ignored.
 #[tauri::command]
 pub fn record_usage(event: String) {

@@ -1,9 +1,12 @@
 import { debounce } from "@/lib/utils";
-import { GRAPH_TAB, LIBRARY_TAB, PROJECTS_TAB, externalNote, sameTab, tabOfView, vaultNote, viewOfTab } from "@/lib/noteRef";
+import { GRAPH_TAB, LIBRARY_TAB, PROJECTS_TAB, externalNote, noteKey, noteTitle, sameTab, tabOfView, vaultNote, viewOfTab } from "@/lib/noteRef";
 import { restorePanes } from "@/lib/paneSession";
+import { toast } from "sonner";
 import { ipc } from "@/lib/ipc";
+import { crashedNotes } from "@/lib/openGuard";
 import { flattenNotes } from "@/lib/tree";
 import type { NoteRef, TabRef, TreeSort, View } from "@/lib/types";
+import { t } from "@/stores/locale";
 import { useTabs } from "@/stores/tabs";
 import { useVault } from "@/stores/vault";
 
@@ -80,6 +83,8 @@ function parseView(value: unknown): View | null {
 
 export async function restoreSession(root: string) {
   if (!root) return;
+  // Notes the last run went down while opening stay closed this time.
+  const crashed = await crashedNotes(root);
   let data: Session | null = null;
   try {
     const raw =
@@ -117,13 +122,15 @@ export async function restoreSession(root: string) {
       // Missing or no-longer-readable external files are simply not restored.
     }
   }
-  const valid = (tab: TabRef) =>
-    tab.kind === "graph" ||
-    tab.kind === "projects" ||
-    tab.kind === "library" ||
-    (tab.kind === "vault"
-      ? existing.has(tab.rel)
-      : authorizedExternal.has(tab.path));
+  const skipped = new Map<string, NoteRef>();
+  const valid = (tab: TabRef) => {
+    if (tab.kind === "graph" || tab.kind === "projects" || tab.kind === "library") return true;
+    if (crashed.has(noteKey(tab))) {
+      skipped.set(noteKey(tab), tab);
+      return false;
+    }
+    return tab.kind === "vault" ? existing.has(tab.rel) : authorizedExternal.has(tab.path);
+  };
   // Drop tabs whose notes were deleted since last session.
   const tabs = parsedTabs.filter(valid);
   useTabs.setState({ tabs });
@@ -156,6 +163,17 @@ export async function restoreSession(root: string) {
   if (data.treeSort === "name" || data.treeSort === "modified") {
     useVault.setState({ treeSort: data.treeSort });
   }
+  reportSkipped([...skipped.values()]);
+}
+
+function reportSkipped(notes: NoteRef[]) {
+  if (notes.length === 0) return;
+  toast.warning(
+    notes.length === 1
+      ? t("session.leftClosed", { title: noteTitle(notes[0]) })
+      : t("session.leftClosedMany", { count: notes.length }),
+    { description: t("session.leftClosedHint"), duration: 10_000 },
+  );
 }
 
 let started = false;

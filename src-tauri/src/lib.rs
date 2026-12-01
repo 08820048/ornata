@@ -21,6 +21,7 @@ mod legacy;
 mod line_diff;
 mod mentions;
 mod notes;
+mod open_guard;
 #[cfg(target_os = "macos")]
 mod pdf_export;
 #[cfg(target_os = "macos")]
@@ -159,6 +160,8 @@ pub fn run() {
             commands::get_usage_stats,
             commands::set_usage_stats,
             commands::record_usage,
+            commands::set_opening_notes,
+            commands::take_crashed_notes,
             commands::get_paragraph_focus,
             commands::set_paragraph_focus,
             commands::get_typewriter_scroll,
@@ -207,12 +210,16 @@ pub fn run() {
         .expect("error while building tauri application");
 
     app.run(|app, event| {
+        // A clean exit is not a crash, even if a note was still opening.
+        if let tauri::RunEvent::Exit = event {
+            if let Ok(dir) = app.path().app_config_dir() {
+                let _ = open_guard::clear(&dir);
+            }
+        }
         #[cfg(target_os = "macos")]
         if let tauri::RunEvent::Opened { urls } = event {
             open_external(app, urls.into_iter().filter_map(|url| url.to_file_path().ok()).collect());
         }
-        #[cfg(not(target_os = "macos"))]
-        let _ = (app, event);
     });
 }
 

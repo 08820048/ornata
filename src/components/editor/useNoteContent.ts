@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { toastExported } from "@/lib/exportToast";
 import { ipc } from "@/lib/ipc";
+import { markOpening } from "@/lib/openGuard";
 import {
   joinFrontmatter,
   parseFrontmatter,
@@ -365,8 +366,11 @@ export function useNoteContentEffects({
       note.kind === "vault"
         ? ipc.readNote(note.rel)
         : ipc.readExternalNote(note.path);
-    load
-      .then((text) => {
+    // Listed as opening (on disk, alongside the read) until it has painted,
+    // so a crash while taking it in doesn't reopen it at the next launch.
+    const mark = markOpening(useVault.getState().root, currentKey);
+    Promise.all([load, mark.ready])
+      .then(([text]) => {
         if (cancelled) return;
         lastSaved.current = text;
         loadedKey.current = currentKey;
@@ -389,6 +393,7 @@ export function useNoteContentEffects({
         savedScroll.current = 0;
         if (scrollRef.current) scrollRef.current.scrollTop = 0;
         setLoadNonce((n) => n + 1);
+        mark.settle();
         const titleFocus = useTabs.getState().titleFocusReq;
         if (
           body.length === 0 &&
@@ -399,11 +404,13 @@ export function useNoteContentEffects({
         }
       })
       .catch(() => {
+        mark.drop();
         if (!cancelled) setMissing(true);
       });
 
     return () => {
       cancelled = true;
+      mark.drop();
     };
   }, [editor, note, currentKey, persist, debouncedPersist, language, syncOutline]);
 
