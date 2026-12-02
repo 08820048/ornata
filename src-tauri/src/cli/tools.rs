@@ -85,6 +85,8 @@ pub fn tools() -> Vec<Tool> {
             object(json!({ "query": { "type": "string" }, "limit": { "type": "integer", "description": "Default 20, max 100" } }), &["query"])),
         tool("open_in_app", "Show the user a note in Ornata, scrolled to a line (zero-based, as get_outline and list_tasks give it). Use it after an edit so they can see it; it changes nothing.", Level::ReadOnly,
             object(json!({ "path": path, "line": { "type": "integer" } }), &["path"])),
+        tool("set_status", "Tell the user what you are working on, in one short present-tense line (e.g. \"Tidying this week's meeting notes\"). Ornata shows it in its status bar while you work and in its activity log. Call it when you start and whenever your focus changes; an empty text clears it.", Level::ReadOnly,
+            object(json!({ "text": { "type": "string" } }), &["text"])),
         tool("get_backlinks", "Notes that link to a note, with the linking lines.", Level::ReadOnly, object(json!({ "path": path }), &["path"])),
         tool("list_tasks", "Every open `- [ ]` task across the vault, with note path and line.", Level::ReadOnly, object(json!({}), &[])),
         tool("get_daily_note", "Read a day's note (journal/YYYY-MM-DD.md). Reports exists:false when there is none.", Level::ReadOnly, object(json!({ "date": date }), &[])),
@@ -218,6 +220,11 @@ pub fn call(root: &Path, level: Level, name: &str, args: &Value) -> AppResult<Va
             let url = crate::deep_link::note_url(rel, line);
             crate::deep_link::launch(&url).map_err(|e| AppError::Other(format!("{e} — is Ornata installed?")))?;
             Ok(json!({ "url": url }))
+        }
+        "set_status" => {
+            let text: String = args.get("text").and_then(Value::as_str).unwrap_or("").trim().chars().take(140).collect();
+            crate::agent_log::record_status(root, &text);
+            Ok(json!({ "ok": true }))
         }
         "search_notes" => bridge(root, level, "search", args.clone()),
         "get_backlinks" => {

@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { create } from "zustand";
-import { newerThan, type AgentEvent } from "@/lib/agentActivity";
+import { newerThan, updatePresence, type AgentEvent, type Presence } from "@/lib/agentActivity";
 import { ipc } from "@/lib/ipc";
 
 /**
@@ -16,6 +16,8 @@ interface AgentActivityState {
   /** Time of the newest event seen. */
   since: number;
   latest: AgentEvent | null;
+  /** Each agent's newest state (`presentAgents` says who is still here). */
+  presence: Record<string, Presence>;
   /** Bumped per new event, so the same event twice still shows twice. */
   seq: number;
   windowOpen: boolean;
@@ -28,24 +30,31 @@ export const useAgentActivity = create<AgentActivityState>((set, get) => ({
   offset: -1,
   since: 0,
   latest: null,
+  presence: {},
   seq: 0,
   windowOpen: false,
   setWindowOpen: (windowOpen) => set({ windowOpen }),
 
   poll: async (root) => {
-    if (root !== get().root) set({ root, offset: -1, since: 0, latest: null });
+    if (root !== get().root) set({ root, offset: -1, since: 0, latest: null, presence: {} });
     const { offset } = get();
     try {
       const tail = await ipc.agentActivityTail(Math.max(0, offset));
       if (get().root !== root) return;
       if (offset < 0) {
         const last = tail.events[tail.events.length - 1];
-        set({ offset: tail.offset, since: last ? last.at : Date.now() });
+        // An agent at work when the app looked first is shown at once.
+        set({ offset: tail.offset, since: last ? last.at : Date.now(), presence: updatePresence({}, tail.events.slice(-200)) });
         return;
       }
       const fresh = newerThan(tail.events, get().since);
       const newest = fresh[fresh.length - 1];
-      set({ offset: tail.offset, ...(newest ? { since: newest.at, latest: newest, seq: get().seq + 1 } : {}) });
+      set({
+        offset: tail.offset,
+        ...(newest
+          ? { since: newest.at, latest: newest, seq: get().seq + 1, presence: updatePresence(get().presence, fresh) }
+          : {}),
+      });
     } catch {
       // No vault, or the log can't be read: try again on the next look.
     }

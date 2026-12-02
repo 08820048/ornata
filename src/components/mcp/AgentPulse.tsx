@@ -1,22 +1,25 @@
+import { IconListDetails } from "@tabler/icons-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useState } from "react";
+import { openNoteAt } from "@/components/editor/NoteBacklinks";
 import { AgentMark } from "@/components/projects/issueIcons";
-import type { AgentEvent } from "@/lib/agentActivity";
+import { eventRel, presentAgents } from "@/lib/agentActivity";
 import { glide, MOTION } from "@/lib/ease";
 import { isConnected } from "@/lib/mcpSetup";
+import { cx } from "@/lib/utils";
 import { useAgentActivity, useAgentActivityPolling } from "@/stores/agentActivity";
 import { useT } from "@/stores/locale";
 import { useMcp } from "@/stores/mcp";
 import { useVault } from "@/stores/vault";
 import { agentLabel } from "./agentLabel";
 
-/** How long a line stays after the agent's last move. */
-const SHOW_MS = 5000;
-
 /**
- * Beside the MCP plug in the status bar: what an agent just did — "claude-code
- * edited Weekly" — for a few seconds after each move, then gone. A click
- * opens the activity window. Looks for news only while an agent is connected.
+ * Beside the MCP plug in the status bar, while an agent is at work (after
+ * Doop's working-now strip — the idea only): what it says it is doing
+ * (`set_status`), or, when it hasn't said, its last move in italics. It stays
+ * while the agent is here (`presentAgents`: 20s after its last call, 60s
+ * with a status) and its logo pulses on each new move. A click goes to the
+ * note it last touched; the list icon opens the activity window.
  */
 export function AgentPulse() {
   const t = useT();
@@ -24,33 +27,60 @@ export function AgentPulse() {
   const root = useVault((s) => s.root);
   const connected = useMcp((s) => isConnected(s.status));
   useAgentActivityPolling(root, connected);
-  const latest = useAgentActivity((s) => s.latest);
+  const presence = useAgentActivity((s) => s.presence);
   const seq = useAgentActivity((s) => s.seq);
-  const [shown, setShown] = useState<AgentEvent | null>(null);
-
+  // Presence runs out by the clock: look again every few seconds while anyone is here.
+  const [now, setNow] = useState(() => Date.now());
+  const here = presentAgents(presence, now);
+  const anyone = here.length > 0;
+  useEffect(() => setNow(Date.now()), [seq, presence]);
   useEffect(() => {
-    if (!latest) return;
-    setShown(latest);
-    const timer = window.setTimeout(() => setShown(null), SHOW_MS);
-    return () => window.clearTimeout(timer);
-  }, [latest, seq]);
+    if (!anyone) return;
+    const timer = window.setInterval(() => setNow(Date.now()), 5000);
+    return () => window.clearInterval(timer);
+  }, [anyone]);
+
+  const lead = here[0];
+  const rel = lead ? eventRel(lead.last) : null;
+  const text = lead ? (lead.status ? t("activity.status", { who: lead.agent, text: lead.status }) : agentLabel(t, lead.last)) : "";
 
   return (
     <AnimatePresence>
-      {shown && (
-        <motion.button
-          key="pulse"
-          type="button"
+      {lead && (
+        <motion.div
+          key="presence"
           initial={{ opacity: 0, x: reduce ? 0 : 6 }}
           animate={{ opacity: 1, x: 0, transition: glide(MOTION.quick) }}
           exit={{ opacity: 0, transition: glide(MOTION.normal) }}
-          onClick={() => useAgentActivity.getState().setWindowOpen(true)}
-          title={t("activity.title")}
-          className="mr-1 flex max-w-[300px] items-center gap-1.5 rounded px-1.5 text-[11px] text-muted transition-colors duration-100 hover:bg-hover hover:text-ink"
+          className="mr-1 flex min-w-0 items-center"
         >
-          <AgentMark name={shown.agent} size={12} />
-          <span className="truncate">{agentLabel(t, shown)}</span>
-        </motion.button>
+          <button
+            type="button"
+            onClick={() => (rel ? openNoteAt(rel, rel) : useAgentActivity.getState().setWindowOpen(true))}
+            title={rel ?? t("activity.title")}
+            className="flex min-w-0 max-w-[320px] items-center gap-1.5 rounded px-1.5 text-[11px] text-muted transition-colors duration-100 hover:bg-hover hover:text-ink"
+          >
+            <motion.span
+              key={seq}
+              className="grid shrink-0"
+              initial={reduce ? false : { scale: 1.35 }}
+              animate={{ scale: 1, transition: { type: "spring", stiffness: 420, damping: 18 } }}
+            >
+              <AgentMark name={lead.agent} size={12} />
+            </motion.span>
+            <span className={cx("truncate", !lead.status && "italic")}>{text}</span>
+            {here.length > 1 && <span className="shrink-0 tabular-nums text-faint">+{here.length - 1}</span>}
+          </button>
+          <button
+            type="button"
+            onClick={() => useAgentActivity.getState().setWindowOpen(true)}
+            title={t("activity.title")}
+            aria-label={t("activity.title")}
+            className="grid h-5 w-5 shrink-0 place-items-center rounded text-faint transition-colors duration-100 hover:bg-hover hover:text-ink"
+          >
+            <IconListDetails size={12} stroke={1.75} />
+          </button>
+        </motion.div>
       )}
     </AnimatePresence>
   );

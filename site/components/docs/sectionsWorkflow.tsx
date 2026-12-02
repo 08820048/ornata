@@ -244,9 +244,11 @@ export const WORKFLOW: DocSection[] = [
         <H3>See what it did</H3>
         <Ul>
           <Li>
-            While an agent works, a line beside the plug says what it just did — <em>claude-code edited Weekly</em> — and
-            fades a few seconds later. Click it, or <Kbd>⌘K</Kbd> → Agent activity, for everything agents did in this vault,
-            by day: reads, edits, claims, moves, and calls that were refused. An edit opens as a diff.
+            While an agent works, a line beside the plug says what it is doing, in its own words (agents are asked to
+            say it with <Code>set_status</Code>) or, when it hasn&apos;t said, its last move in italics —{" "}
+            <em>claude-code edited Weekly</em>. Click it to go to that note. The list icon next to it, or{" "}
+            <Kbd>⌘K</Kbd> → Agent activity, shows everything agents did in this vault, by day and by stretch of work, with
+            how long each took: reads, edits, claims, moves, and calls that were refused. An edit opens as a diff.
           </Li>
           <Li>
             When an agent changes the note you have open, the blocks it changed get a faint bar in the margin and its logo;
@@ -254,8 +256,8 @@ export const WORKFLOW: DocSection[] = [
             both changed the same lines, your text stays and the agent&apos;s version is in the note&apos;s history.
           </Li>
           <Li>
-            The record is <Code>.ornata/agent-log.jsonl</Code> in your vault: tool names, notes and times — never what an
-            agent read or searched for. It stays on your computer.
+            The record is <Code>.ornata/agent-log.jsonl</Code> in your vault: tool names, notes, times and what agents
+            said they were doing — never what an agent read or searched for. It stays on your computer.
           </Li>
         </Ul>
         <H3>What an agent may do</H3>

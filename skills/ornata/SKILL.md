@@ -34,6 +34,7 @@ change you have not seen.
 | The whole note | `read_note` | `ornata read PATH` |
 | Who links here | `get_backlinks` | `ornata backlinks PATH` |
 | Show the user a note in the app | `open_in_app` (path, line) | `ornata open PATH --line N` |
+| Say what you are doing (shown in the app) | `set_status` (one short line; empty clears) | — |
 | Add to a section, or rewrite it | `edit_section` (mode `append` / `prepend` / `replace`) | — |
 | Add to the end / replace all | `append_to_note` / `update_note` | `ornata append PATH TEXT` |
 | A new note | `create_note` (title, folder, content) | `ornata create TITLE --dir DIR TEXT` |
@@ -63,6 +64,10 @@ frontmatter a note starts with, and keep task lines as `- [ ]` / `- [/]` /
   clearly what they asked for.
 - **Put new notes where the user said**; otherwise next to related notes, and
   say where.
+- **Say what you are doing.** With MCP, call `set_status` with one short
+  present-tense line when you start ("Tidying this week's meeting notes") and
+  whenever your focus changes; the user sees it in Ornata while you work.
+  Clear it (empty text) when you are done.
 - **Afterwards, tell the user what changed**: which notes, and what was added
   or changed, and `open_in_app` the note at the place you changed so they can
   see it. Every write keeps the previous text in the note's history, so a

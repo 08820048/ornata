@@ -8,7 +8,8 @@
 //!   what it replaced (`history.rs`), or none for a note that was empty;
 //! - any other tool call — reads, renames, and every call that failed or was
 //!   refused: the tool's name, the note it named (`path`), and whether it
-//!   worked. Never its other arguments (a search's words) or what it returned.
+//!   worked. Never its other arguments (a search's words) or what it returned;
+//! - what the agent says it is doing (`set_status`), in its own words.
 //!
 //! The agent is known only inside `mcp::handle`, which runs each tool call
 //! inside [`as_agent`]; writes outside it (the app, the plain CLI) are not
@@ -58,6 +59,8 @@ pub enum Event {
     Claim { at: i64, agent: String, rel: String, title: String },
     Write { at: i64, agent: String, rel: String, before: Option<i64> },
     Call { at: i64, agent: String, tool: String, rel: Option<String>, ok: bool },
+    /// What the agent says it is doing (`set_status`); empty = done.
+    Status { at: i64, agent: String, text: String },
 }
 
 pub(crate) fn now_ms() -> i64 {
@@ -120,6 +123,13 @@ pub fn last_writer(root: &Path, rel: &str, within_ms: i64) -> Option<String> {
 pub fn record_call(root: &Path, tool: &str, rel: Option<&str>, ok: bool) {
     if let Some(agent) = current_agent() {
         append(root, &Event::Call { at: now_ms(), agent, tool: tool.into(), rel: rel.map(Into::into), ok });
+    }
+}
+
+/// An agent's own line on what it is doing (`set_status`). Inside [`as_agent`] only.
+pub fn record_status(root: &Path, text: &str) {
+    if let Some(agent) = current_agent() {
+        append(root, &Event::Status { at: now_ms(), agent, text: text.into() });
     }
 }
 

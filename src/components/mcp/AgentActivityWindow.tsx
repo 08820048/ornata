@@ -5,7 +5,7 @@ import { ChangeDiff } from "@/components/editor/ChangeDiff";
 import type { ChangeMark } from "@/components/editor/changeMarks";
 import { AgentMark } from "@/components/projects/issueIcons";
 import { Modal } from "@/components/ui/Modal";
-import { actionOf, noteName, type AgentEvent } from "@/lib/agentActivity";
+import { actionOf, eventRel, noteName, segments, type AgentEvent, type Segment } from "@/lib/agentActivity";
 import { ipc } from "@/lib/ipc";
 import { track } from "@/lib/usage";
 import { cx } from "@/lib/utils";
@@ -13,14 +13,18 @@ import { useAgentActivity } from "@/stores/agentActivity";
 import { useT } from "@/stores/locale";
 import { agentLabel } from "./agentLabel";
 
-/** How many events the window lists. */
-const LIMIT = 300;
+/** How many events the window reads. */
+const LIMIT = 400;
+
+const clock = (at: number) => new Date(at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 
 /**
- * Everything agents did in this vault through Ornata's tools, newest first,
- * by day: reads, edits, claims, moves, and calls that were refused. An edit
- * opens as a diff (the history snapshot it replaced against the next one),
- * a note's name opens the note. Read from the log when opened.
+ * Everything agents did in this vault through Ornata's tools, newest first:
+ * by day, then by stretch of work — what the agent said it was doing
+ * (`set_status`), or, when it didn't say, its first edit, in italics — with
+ * how long it took, and the reads, edits, claims, moves and refused calls
+ * inside. An edit opens as a diff (the history snapshot it replaced against
+ * the next one); a note's name opens the note. Read from the log when opened.
  */
 export function AgentActivityWindow() {
   const t = useT();
@@ -43,16 +47,29 @@ export function AgentActivityWindow() {
   }, [open, seq]);
 
   const days = useMemo(() => {
-    const out: { day: string; events: AgentEvent[] }[] = [];
-    for (const event of events ?? []) {
-      const day = new Date(event.at).toLocaleDateString([], { month: "long", day: "numeric", weekday: "short" });
-      if (out[out.length - 1]?.day !== day) out.push({ day, events: [] });
-      out[out.length - 1].events.push(event);
+    const out: { day: string; segments: Segment[] }[] = [];
+    for (const segment of segments(events ?? [])) {
+      const day = new Date(segment.end).toLocaleDateString([], { month: "long", day: "numeric", weekday: "short" });
+      if (out[out.length - 1]?.day !== day) out.push({ day, segments: [] });
+      out[out.length - 1].segments.push(segment);
     }
     return out;
   }, [events]);
 
   const close = () => useAgentActivity.getState().setWindowOpen(false);
+
+  const took = (segment: Segment) => {
+    const minutes = Math.round((segment.end - segment.start) / 60_000);
+    if (minutes < 1) return t("activity.moments");
+    if (minutes < 60) return t("activity.minutes", { count: minutes });
+    return t("activity.hours", { count: Math.floor(minutes / 60), minutes: minutes % 60 });
+  };
+
+  const title = (segment: Segment) => {
+    if (segment.status) return segment.status;
+    const notable = [...segment.events].reverse().find((e) => actionOf(e) === "edit" || actionOf(e) === "claim");
+    return agentLabel(t, notable ?? segment.events[segment.events.length - 1]);
+  };
 
   const showChange = async (event: Extract<AgentEvent, { kind: "write" }>) => {
     try {
@@ -69,61 +86,72 @@ export function AgentActivityWindow() {
 
   return (
     <>
-      <Modal open={open} onClose={close} className="w-[640px]" ariaLabel={t("activity.title")}>
+      <Modal open={open} onClose={close} className="w-[660px]" ariaLabel={t("activity.title")}>
         <div className="flex max-h-[72vh] flex-col">
           <div className="border-b border-line-soft px-5 py-3.5 text-[14px] font-semibold text-ink">{t("activity.title")}</div>
           <div className="min-h-0 flex-1 overflow-y-auto px-3 py-2">
             {events?.length === 0 && <p className="px-3 py-10 text-center text-[12.5px] text-faint">{t("activity.empty")}</p>}
-            {days.map(({ day, events }) => (
+            {days.map(({ day, segments }) => (
               <section key={day} className="mb-2">
                 <div className="px-2 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-[0.06em] text-faint">{day}</div>
-                <ul>
-                  {events.map((event, index) => {
-                    const action = actionOf(event);
-                    const rel = event.rel;
-                    return (
-                      <li
-                        key={`${event.at}-${index}`}
-                        className={cx(
-                          "group flex items-center gap-2.5 rounded-md px-2 py-1.5 text-[12.5px] transition-colors duration-100 hover:bg-hover",
-                          action === "refused" ? "text-faint" : "text-ink",
-                        )}
-                      >
-                        <span className="w-11 shrink-0 text-[11px] tabular-nums text-faint">
-                          {new Date(event.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-                        </span>
-                        <span className="shrink-0 text-muted">
-                          <AgentMark name={event.agent} size={13} />
-                        </span>
-                        <span className="min-w-0 flex-1 truncate" title={rel ?? undefined}>
-                          {agentLabel(t, event)}
-                        </span>
-                        {event.kind === "write" && (
-                          <button
-                            type="button"
-                            onClick={() => void showChange(event)}
-                            className="shrink-0 rounded px-1.5 py-0.5 text-[11px] text-muted opacity-0 transition-[opacity,color] duration-100 hover:text-ink group-hover:opacity-100"
+                {segments.map((segment) => (
+                  <div key={`${segment.agent}-${segment.start}`} className="mb-1.5 rounded-lg px-2 py-1.5">
+                    <div className="flex items-center gap-2 text-[12.5px]">
+                      <span className="shrink-0 text-muted">
+                        <AgentMark name={segment.agent} size={14} />
+                      </span>
+                      <span className="shrink-0 font-medium text-ink">{segment.agent}</span>
+                      <span className={cx("min-w-0 flex-1 truncate text-ink", !segment.status && "italic text-muted")}>
+                        {title(segment)}
+                      </span>
+                      <span className="shrink-0 text-[11px] tabular-nums text-faint">
+                        {clock(segment.start)} · {took(segment)}
+                      </span>
+                    </div>
+                    <ul className="ml-[7px] mt-1 border-l border-line-soft pl-3.5">
+                      {segment.events.map((event, index) => {
+                        const action = actionOf(event);
+                        const rel = eventRel(event);
+                        return (
+                          <li
+                            key={`${event.at}-${index}`}
+                            className={cx(
+                              "group flex items-center gap-2.5 rounded-md px-1.5 py-1 text-[12px] transition-colors duration-100 hover:bg-hover",
+                              action === "refused" ? "text-faint" : "text-muted",
+                            )}
                           >
-                            {t("activity.changes")}
-                          </button>
-                        )}
-                        {rel && action !== "delete" && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              openNoteAt(rel, rel);
-                              close();
-                            }}
-                            title={rel}
-                            className="shrink-0 rounded px-1.5 py-0.5 text-[11px] text-muted opacity-0 transition-[opacity,color] duration-100 hover:text-ink group-hover:opacity-100"
-                          >
-                            {noteName(rel)}
-                          </button>
-                        )}
-                      </li>
-                    );
-                  })}
-                </ul>
+                            <span className="w-10 shrink-0 text-[10.5px] tabular-nums text-faint">{clock(event.at)}</span>
+                            <span className="min-w-0 flex-1 truncate" title={rel ?? undefined}>
+                              {agentLabel(t, event)}
+                            </span>
+                            {event.kind === "write" && (
+                              <button
+                                type="button"
+                                onClick={() => void showChange(event)}
+                                className="shrink-0 rounded px-1.5 py-0.5 text-[11px] text-muted opacity-0 transition-[opacity,color] duration-100 hover:text-ink group-hover:opacity-100"
+                              >
+                                {t("activity.changes")}
+                              </button>
+                            )}
+                            {rel && action !== "delete" && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  openNoteAt(rel, rel);
+                                  close();
+                                }}
+                                title={rel}
+                                className="shrink-0 rounded px-1.5 py-0.5 text-[11px] text-muted opacity-0 transition-[opacity,color] duration-100 hover:text-ink group-hover:opacity-100"
+                              >
+                                {noteName(rel)}
+                              </button>
+                            )}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                ))}
               </section>
             ))}
           </div>
