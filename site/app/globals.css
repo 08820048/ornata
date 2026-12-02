@@ -286,6 +286,25 @@
     box-shadow: var(--shadow-agent);
   }
 
+  /* A full-width band of the page: its background and dividers run edge to
+     edge, its content sits in the centred column (1312px, the old frame's
+     inside) with the gutters below. Every section uses it, so their edges
+     line up. */
+  .band {
+    --gutter: 1.25rem;
+    padding-inline: max(var(--gutter), calc((100% - 1312px) / 2));
+  }
+  @media (min-width: 640px) {
+    .band {
+      --gutter: 2.5rem;
+    }
+  }
+  @media (min-width: 1024px) {
+    .band {
+      --gutter: 4rem;
+    }
+  }
+
   .section-contain {
     content-visibility: auto;
     contain-intrinsic-size: auto 900px;

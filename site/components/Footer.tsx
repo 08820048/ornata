@@ -33,10 +33,10 @@ export function Footer() {
   ];
 
   return (
-    <footer className="px-3 pb-3 sm:px-6 sm:pb-6">
-      <div className="mx-auto w-full max-w-[1440px] overflow-hidden bg-night text-night-ink">
+    <footer className="bg-night text-night-ink">
+      <div className="w-full overflow-hidden">
         <div className="relative min-h-[500px] border-b border-night-line">
-          <div className="relative overflow-hidden px-5 py-20 sm:px-10 lg:px-16 lg:py-24">
+          <div className="band relative overflow-hidden py-20 lg:py-24">
             <Image
               src="/ornata-watermark.png"
               alt=""
@@ -98,7 +98,7 @@ export function Footer() {
         </div>
 
         <div>
-          <div className="px-5 py-10 sm:px-10 lg:px-16">
+          <div className="band py-10">
             <div className="grid gap-12 md:grid-cols-[1fr_1fr]">
               <nav className="grid grid-cols-2 gap-x-8 gap-y-1">
                 {links.map((link) => (

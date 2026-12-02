@@ -17,15 +17,15 @@ export function Faq({ locale = "en" }: { locale?: Locale }) {
   return (
     <section
       id="faq"
-      className="section-contain w-full scroll-mt-20 px-3 sm:px-6"
+      className="section-contain w-full scroll-mt-20"
     >
       <script
         type="application/ld+json"
         // eslint-disable-next-line react/no-danger
         dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD) }}
       />
-      <div className="mx-auto w-full max-w-[1440px] border-x border-b border-border bg-paper">
-        <div className="grid gap-12 px-5 py-20 sm:px-10 lg:grid-cols-[320px_minmax(0,1fr)] lg:px-16 lg:py-28">
+      <div className="w-full border-b border-border bg-paper">
+        <div className="band grid gap-12 py-20 lg:grid-cols-[320px_minmax(0,1fr)] lg:py-28">
           <div>
             <Kicker>FAQ</Kicker>
             <h2 className="mt-5 text-balance font-serif text-[42px] leading-[1] tracking-[-0.035em] text-foreground sm:text-[54px]">

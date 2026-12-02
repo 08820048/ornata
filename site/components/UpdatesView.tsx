@@ -17,10 +17,10 @@ export function UpdatesView({ locale }: { locale: Locale }) {
   return (
     <>
       <Nav />
-      <main className="px-3 pb-3 pt-24 sm:px-6 sm:pb-6 sm:pt-28">
-        <div className="mx-auto w-full max-w-[1440px] border-x border-t border-border bg-paper">
+      <main className="bg-paper pt-24 sm:pt-28">
+        <div className="w-full">
           <header className="border-b border-border">
-            <div className="px-5 py-16 sm:px-10 sm:py-20 lg:px-16 lg:py-24">
+            <div className="band py-16 sm:py-20 lg:py-24">
               <Kicker index={copy.archive}>{copy.eyebrow}</Kicker>
               <div className="mt-6 flex flex-col items-start justify-between gap-8 sm:flex-row sm:items-end">
                 <div className="max-w-4xl">
@@ -39,7 +39,7 @@ export function UpdatesView({ locale }: { locale: Locale }) {
           <div>
             <section
               aria-label={copy.ariaLabel}
-              className="px-5 sm:px-10 lg:px-16"
+              className="band"
             >
               {RELEASES.map((release, index) => (
                 <article

@@ -11,10 +11,10 @@ export function AgentBridge() {
   const reduce = useReducedMotion();
   const copy = useCopy().agents;
   return (
-    <section id="mcp" className="section-contain scroll-mt-16 px-3 sm:px-6">
-      <div className="mx-auto w-full max-w-[1440px] border-x border-border bg-background">
+    <section id="mcp" className="section-contain scroll-mt-16">
+      <div className="w-full bg-background">
         <article className="border-b border-border">
-          <div className="grid items-center gap-12 px-5 py-16 sm:px-10 sm:py-20 lg:px-16 xl:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] xl:gap-16">
+          <div className="band grid items-center gap-12 py-16 sm:py-20 xl:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] xl:gap-16">
             <motion.div
               initial={reduce ? false : { opacity: 0, y: 18, filter: "blur(5px)" }}
               whileInView={reduce ? undefined : { opacity: 1, y: 0, filter: "blur(0px)" }}

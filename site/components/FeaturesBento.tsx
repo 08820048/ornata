@@ -75,7 +75,7 @@ function Story({
     <article className="border-b border-border">
       <div
         className={cn(
-          "grid items-center gap-12 px-5 py-16 sm:px-10 sm:py-20 lg:px-16 xl:grid-cols-2 xl:gap-20",
+          "band grid items-center gap-12 py-16 sm:py-20 xl:grid-cols-2 xl:gap-20",
           reverse && "xl:[&>*:first-child]:order-2",
         )}
       >
@@ -365,7 +365,7 @@ function Chapter({ number, word, line }: { number: string; word: string; line: s
         whileInView={reduce ? undefined : { opacity: 1, y: 0 }}
         viewport={{ once: true, margin: "-60px" }}
         transition={{ duration: 0.5, ease: EASE_OUT }}
-        className="flex flex-wrap items-baseline gap-x-8 gap-y-2 px-5 py-9 sm:px-10 lg:px-16"
+        className="band flex flex-wrap items-baseline gap-x-8 gap-y-2 py-9"
       >
         <Kicker className="w-full sm:w-auto sm:min-w-[92px]">
           {locale === "zh" ? `第 ${number} 章` : `Chapter ${number}`}
@@ -388,7 +388,7 @@ function Pair({
   const reduce = useReducedMotion();
   return (
     <article className="border-b border-border">
-      <div className="grid gap-16 px-5 py-16 sm:px-10 sm:py-20 lg:px-16 xl:grid-cols-2 xl:gap-14">
+      <div className="band grid gap-16 py-16 sm:py-20 xl:grid-cols-2 xl:gap-14">
         {items.map((item, i) => (
           <motion.div
             key={item.index}
@@ -417,14 +417,14 @@ export function FeaturesBento() {
   const reduce = useReducedMotion();
   const f = useCopy().features;
   return (
-    <section className="section-contain px-3 sm:px-6">
-      <div className="mx-auto w-full max-w-[1440px] border-x border-border bg-background">
+    <section className="section-contain">
+      <div className="w-full bg-background">
         {/* The position: one claim, and a demo that proves it. */}
         <div
           id="principles"
           className="scroll-mt-20 border-b border-border"
         >
-          <div className="grid items-center gap-12 px-5 py-20 sm:px-10 lg:px-16 lg:py-24 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] xl:gap-20">
+          <div className="band grid items-center gap-12 py-20 lg:py-24 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] xl:gap-20">
             <motion.div
               initial={reduce ? false : { opacity: 0, y: 18, filter: "blur(5px)" }}
               whileInView={reduce ? undefined : { opacity: 1, y: 0, filter: "blur(0px)" }}

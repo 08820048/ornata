@@ -15,9 +15,9 @@ export function DocsView({ locale }: { locale: Locale }) {
   return (
     <>
       <Nav />
-      <main className="px-3 pb-3 pt-24 sm:px-6 sm:pb-6 sm:pt-28">
-        <div className="mx-auto w-full max-w-[1440px] border-x border-t border-border bg-paper">
-          <header className="border-b border-border px-5 py-16 sm:px-10 sm:py-20 lg:px-16 lg:py-24">
+      <main className="bg-paper pt-24 sm:pt-28">
+        <div className="w-full">
+          <header className="band border-b border-border py-16 sm:py-20 lg:py-24">
             <p className="font-mono text-[10px] uppercase tracking-[0.15em] text-faint">{copy.eyebrow}</p>
             <h1 className="mt-6 max-w-2xl text-balance font-serif text-[48px] leading-[0.96] tracking-[-0.04em] text-foreground sm:text-[72px]">
               {copy.title}
@@ -27,9 +27,9 @@ export function DocsView({ locale }: { locale: Locale }) {
             </p>
           </header>
 
-          <div className="grid lg:grid-cols-[220px_minmax(0,1fr)]">
+          <div className="band grid lg:grid-cols-[220px_minmax(0,1fr)]">
             <aside className="hidden border-r border-border lg:block">
-              <nav aria-label={copy.onThisPage} className="sticky top-24 px-8 py-10">
+              <nav aria-label={copy.onThisPage} className="sticky top-24 py-10 pr-8">
                 <ul className="space-y-1">
                   {sections.map((section) => (
                     <li key={section.id}>
@@ -45,7 +45,7 @@ export function DocsView({ locale }: { locale: Locale }) {
               </nav>
             </aside>
 
-            <div className="min-w-0 px-5 sm:px-10 lg:px-16">
+            <div className="min-w-0 lg:pl-16">
               {sections.map((section) => (
                 <section
                   key={section.id}

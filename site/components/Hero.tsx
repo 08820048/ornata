@@ -10,6 +10,7 @@ import { track } from "@/lib/analytics";
 import { EXE, VERSION, WINDOWS_VERSION } from "@/lib/config";
 import { EASE_OUT } from "@/lib/ease";
 import { useCopy } from "@/lib/locale";
+import { cn } from "@/lib/utils";
 
 
 export function Hero() {
@@ -25,10 +26,10 @@ export function Hero() {
         };
 
   return (
-    <section className="px-3 pt-24 sm:px-6 sm:pt-28">
-      <div className="mx-auto w-full max-w-[1440px] overflow-hidden border-x border-t border-border bg-paper">
+    <section className="bg-paper pt-24 sm:pt-28">
+      <div className="w-full overflow-hidden">
         <div className="border-b border-border">
-          <div className="relative overflow-hidden px-5 py-14 sm:px-10 sm:py-20 lg:px-16 lg:py-24">
+          <div className="band relative overflow-hidden py-14 sm:py-20 lg:py-24">
             <Image
               src="/ornata-watermark.png"
               alt=""
@@ -36,7 +37,9 @@ export function Hero() {
               height={420}
               priority
               aria-hidden="true"
-              className="pointer-events-none absolute -right-20 top-1/2 w-[260px] -translate-y-1/2 opacity-[0.055] sm:w-[360px] lg:right-0 lg:w-[420px]"
+              // Against the content column's right edge, as when the page had a frame.
+              style={{ right: "max(-5rem, calc((100% - 1440px) / 2))" }}
+              className="pointer-events-none absolute top-1/2 w-[260px] -translate-y-1/2 opacity-[0.055] sm:w-[360px] lg:w-[420px]"
             />
 
             <motion.div {...rise(0)} className="flex flex-wrap items-center gap-x-2 gap-y-2">
@@ -99,8 +102,8 @@ export function Hero() {
           </div>
         </div>
 
-        <div className="paper-grid relative border-b border-border px-3 py-12 sm:px-8 sm:py-16 lg:px-16 lg:py-20">
-          <div className="pointer-events-none absolute left-4 top-4 font-mono text-[9px] uppercase tracking-[0.14em] text-faint sm:left-8">
+        <div className="paper-grid band relative border-b border-border py-12 sm:py-16 lg:py-20">
+          <div className="pointer-events-none relative -mt-6 mb-6 font-mono text-[9px] uppercase tracking-[0.14em] text-faint sm:-mt-8 sm:mb-8">
             {copy.workbench}
           </div>
           <motion.div
@@ -114,15 +117,19 @@ export function Hero() {
           </motion.div>
         </div>
 
+        <div className="band border-b border-border">
         <dl className="grid grid-cols-2 lg:grid-cols-4">
           {copy.facts.map(([term, detail], index) => (
             <div
               key={term}
-              className={`px-5 py-5 sm:px-8 ${
-                index > 0 ? "border-l border-border" : ""
-              } ${index === 2 ? "border-t border-border lg:border-t-0" : ""} ${
-                index === 3 ? "border-t border-border lg:border-t-0" : ""
-              }`}
+              // The first of each row starts at the content's edge, the rest after a hairline.
+              className={cn(
+                "border-border py-5",
+                index === 0 || index === 2 ? "pr-5 sm:pr-8" : "px-5 sm:px-8",
+                index === 2 && "border-t lg:border-t-0 lg:border-l lg:pl-8",
+                (index === 1 || index === 3) && "border-l",
+                index === 3 && "border-t lg:border-t-0",
+              )}
             >
               <dt className="font-mono text-[9px] uppercase tracking-[0.14em] text-faint">
                 {term}
@@ -133,6 +140,7 @@ export function Hero() {
             </div>
           ))}
         </dl>
+        </div>
       </div>
     </section>
   );
