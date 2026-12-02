@@ -12,6 +12,7 @@ import {
   sketchLines,
 } from "@/lib/library";
 import type { TreeNode } from "@/lib/types";
+import { cx } from "@/lib/utils";
 import { useT } from "@/stores/locale";
 import { ThumbPage } from "./NotePreview";
 
@@ -30,6 +31,8 @@ export function FolderCard({
   seen,
   nameSlot,
   cardProps,
+  dropping = false,
+  lifted = false,
   onNewNote,
   onMenu,
 }: {
@@ -42,6 +45,10 @@ export function FolderCard({
   /** Replaces the name (the inline rename field). */
   nameSlot?: React.ReactNode;
   cardProps: React.HTMLAttributes<HTMLDivElement> & { ref?: React.Ref<HTMLDivElement> };
+  /** A dragged card is over it: it opens as on hover, to take it. */
+  dropping?: boolean;
+  /** It is the card being dragged. */
+  lifted?: boolean;
   onNewNote: () => void;
   onMenu: (position: MenuPosition) => void;
 }) {
@@ -56,12 +63,12 @@ export function FolderCard({
   const rises = [rise0, rise1, rise2];
 
   useEffect(() => {
-    const to = hot ? 1 : 0;
+    const to = (hot || dropping) && !lifted ? 1 : 0;
     for (const value of [open, rise0, rise1, rise2]) {
       if (reduce) value.jump(to);
       else value.set(to);
     }
-  }, [hot, reduce, open, rise0, rise1, rise2]);
+  }, [hot, dropping, lifted, reduce, open, rise0, rise1, rise2]);
 
   const lift = useTransform(open, (o) => -5 * o);
   const sheet = useTransform(open, (o) => glassPath(width, height, o).sheet);
@@ -78,7 +85,10 @@ export function FolderCard({
       {...cardProps}
       title={node.rel}
       style={{ height }}
-      className="library-folder relative w-full min-w-0 cursor-pointer outline-none"
+      className={cx(
+        "library-folder relative w-full min-w-0 cursor-pointer outline-none transition-opacity duration-150",
+        lifted && "opacity-40",
+      )}
       onPointerEnter={() => setHot(true)}
       onPointerLeave={() => setHot(false)}
       onFocus={(event) => {

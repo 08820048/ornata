@@ -11,7 +11,7 @@ import {
   IconPinnedOff,
   IconTrash,
 } from "@tabler/icons-react";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { ContextMenu, type MenuItem, type MenuPosition } from "@/components/ui/ContextMenu";
 import { Tooltip } from "@/components/ui/Tooltip";
@@ -26,6 +26,7 @@ import { useLibrary } from "@/stores/library";
 import { useT } from "@/stores/locale";
 import { useVault } from "@/stores/vault";
 import { FolderCard } from "./FolderCard";
+import { LibraryDnd, useCardDnd, useCrumbDrop } from "./LibraryDnd";
 import { MoveDialog } from "./MoveDialog";
 import { ThumbPage } from "./NotePreview";
 import { useNoteHeads } from "./useNoteHeads";
@@ -40,6 +41,7 @@ const PAD = 24;
  * The library tab: the current folder as a grid of cards — a folder shows as
  * a folder holding its latest notes as paper, a note as its first page in
  * miniature. Clicking a folder steps into it; clicking a note opens it.
+ * Cards are dragged onto a folder or a breadcrumb to move them (`LibraryDnd`).
  */
 export function LibraryView({ active }: { active: boolean }) {
   const tree = useVault((s) => s.tree);
@@ -148,71 +150,74 @@ export function LibraryView({ active }: { active: boolean }) {
 
   return (
     <div ref={scroller} className="h-full overflow-y-auto">
-      <div style={{ paddingInline: PAD }} className="pb-8">
-        <div className="flex h-11 items-center gap-1 text-[13px]">
-          <Crumb label={vaultName || t("library.title")} current={!dir} onClick={() => enter("")} />
-          {crumbsOf(dir).map((crumb, index, all) => (
-            <span key={crumb.rel} className="flex min-w-0 items-center gap-1">
-              <IconChevronRight size={12} stroke={2} className="shrink-0 text-faint" />
-              <Crumb
-                label={crumb.name}
-                current={index === all.length - 1}
-                onClick={() => enter(crumb.rel)}
-              />
-            </span>
-          ))}
-          <div className="ml-auto flex shrink-0 items-center gap-0.5">
-            <HeaderAction
-              label={t("common.newNote")}
-              onClick={() => void useVault.getState().createNote(dir)}
-            >
-              <IconFilePlus size={15} stroke={1.75} />
-            </HeaderAction>
-            <HeaderAction
-              label={t("common.newFolder")}
-              onClick={() =>
-                void useVault
-                  .getState()
-                  .createFolder(dir, t("common.untitled"))
-                  .then((rel) => rel && setRenaming(rel))
-              }
-            >
-              <IconFolderPlus size={15} stroke={1.75} />
-            </HeaderAction>
-          </div>
-        </div>
-
-        {entries.length === 0 ? (
-          <p className="pt-24 text-center text-[13px] text-faint">{t("library.empty")}</p>
-        ) : (
-          width > 0 && (
-            <div
-              className="library-grid grid pt-[14px]"
-              style={{
-                gridTemplateColumns: `repeat(${layout.cols}, minmax(0, 1fr))`,
-                gap: layout.gap,
-              }}
-            >
-              {entries.map((node) => (
-                <Cell
-                  key={node.rel}
-                  node={node}
-                  layout={layout}
-                  cover={covers.get(node.rel) ?? []}
-                  text={headOf(node.kind === "note" ? node.rel : (covers.get(node.rel)?.[0]?.rel ?? ""))}
-                  pinned={pinned.includes(node.rel)}
-                  menuOpen={menu?.rel === node.rel}
-                  renaming={renaming === node.rel}
-                  onOpen={() => (node.kind === "folder" ? enter(node.rel) : openNote(node.rel))}
-                  onNewNote={() => void useVault.getState().createNote(node.rel)}
-                  onMenu={(position) => openMenu(node, position)}
-                  onRename={(name) => rename(node, name)}
+      <LibraryDnd dir={dir} onEnter={enter}>
+        <div style={{ paddingInline: PAD }} className="pb-8">
+          <div className="flex h-11 items-center gap-1 text-[13px]">
+            <Crumb rel="" label={vaultName || t("library.title")} current={!dir} onClick={() => enter("")} />
+            {crumbsOf(dir).map((crumb, index, all) => (
+              <span key={crumb.rel} className="flex min-w-0 items-center gap-1">
+                <IconChevronRight size={12} stroke={2} className="shrink-0 text-faint" />
+                <Crumb
+                  rel={crumb.rel}
+                  label={crumb.name}
+                  current={index === all.length - 1}
+                  onClick={() => enter(crumb.rel)}
                 />
-              ))}
+              </span>
+            ))}
+            <div className="ml-auto flex shrink-0 items-center gap-0.5">
+              <HeaderAction
+                label={t("common.newNote")}
+                onClick={() => void useVault.getState().createNote(dir)}
+              >
+                <IconFilePlus size={15} stroke={1.75} />
+              </HeaderAction>
+              <HeaderAction
+                label={t("common.newFolder")}
+                onClick={() =>
+                  void useVault
+                    .getState()
+                    .createFolder(dir, t("common.untitled"))
+                    .then((rel) => rel && setRenaming(rel))
+                }
+              >
+                <IconFolderPlus size={15} stroke={1.75} />
+              </HeaderAction>
             </div>
-          )
-        )}
-      </div>
+          </div>
+
+          {entries.length === 0 ? (
+            <p className="pt-24 text-center text-[13px] text-faint">{t("library.empty")}</p>
+          ) : (
+            width > 0 && (
+              <div
+                className="library-grid grid pt-[14px]"
+                style={{
+                  gridTemplateColumns: `repeat(${layout.cols}, minmax(0, 1fr))`,
+                  gap: layout.gap,
+                }}
+              >
+                {entries.map((node) => (
+                  <Cell
+                    key={node.rel}
+                    node={node}
+                    layout={layout}
+                    cover={covers.get(node.rel) ?? []}
+                    text={headOf(node.kind === "note" ? node.rel : (covers.get(node.rel)?.[0]?.rel ?? ""))}
+                    pinned={pinned.includes(node.rel)}
+                    menuOpen={menu?.rel === node.rel}
+                    renaming={renaming === node.rel}
+                    onOpen={() => (node.kind === "folder" ? enter(node.rel) : openNote(node.rel))}
+                    onNewNote={() => void useVault.getState().createNote(node.rel)}
+                    onMenu={(position) => openMenu(node, position)}
+                    onRename={(name) => rename(node, name)}
+                  />
+                ))}
+              </div>
+            )
+          )}
+        </div>
+      </LibraryDnd>
       {menu && (
         <ContextMenu position={menu.position} items={menu.items} onClose={() => setMenu(null)} />
       )}
@@ -247,9 +252,19 @@ function Cell({
   onRename: (name: string) => void;
 }) {
   const t = useT();
-  const [ref, seen] = useSeen();
+  const [seenRef, seen] = useSeen();
+  const dnd = useCardDnd(node, renaming);
+  const { ref: dndRef } = dnd;
+  const ref = useCallback(
+    (element: HTMLDivElement | null) => {
+      seenRef(element);
+      dndRef(element);
+    },
+    [seenRef, dndRef],
+  );
   const cardProps = {
     ref,
+    ...dnd.listeners,
     role: "button",
     tabIndex: 0,
     onClick: () => {
@@ -280,6 +295,8 @@ function Cell({
         height={layout.rowHeight}
         seen={seen}
         cardProps={cardProps}
+        dropping={dnd.over}
+        lifted={dnd.dragging}
         onNewNote={onNewNote}
         onMenu={onMenu}
         nameSlot={
@@ -303,7 +320,10 @@ function Cell({
         title={node.rel}
         data-menu={menuOpen}
         style={{ height: layout.noteHeight }}
-        className="library-note relative w-full cursor-pointer outline-none"
+        className={cx(
+          "library-note relative w-full cursor-pointer outline-none transition-opacity duration-150",
+          dnd.dragging && "opacity-40",
+        )}
       >
         <div className="library-note-shadow" />
         <div className="library-note-face">
@@ -386,22 +406,28 @@ function RenameField({
 }
 
 function Crumb({
+  rel,
   label,
   current,
   onClick,
 }: {
+  /** The folder it names, a drop target for cards. */
+  rel: string;
   label: string;
   current: boolean;
   onClick: () => void;
 }) {
+  const drop = useCrumbDrop(rel);
   return (
     <button
+      ref={drop.ref}
       type="button"
       onClick={onClick}
       aria-current={current ? "page" : undefined}
       className={cx(
         "min-w-0 truncate rounded px-1.5 py-0.5 transition-colors duration-100",
         current ? "font-semibold text-ink" : "text-muted hover:bg-hover hover:text-ink",
+        drop.over && "bg-invert text-invert-ink hover:bg-invert hover:text-invert-ink",
       )}
     >
       {label}
