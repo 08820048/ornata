@@ -2,6 +2,30 @@
 
 All notable changes to Ornata are documented in this file.
 
+## [0.17.0] - 2026-12-02
+
+### Added
+
+- See what your agents are doing. While an agent works, the status bar says what it is doing in its own words (agents are asked to say it with the new `set_status` tool) or, when it hasn't said, its last move. Click it to go to that note.
+- Agent activity (⌘K → Agent activity, or the list icon beside the status line): everything agents did in this vault, by day and by stretch of work, with how long each took — reads, edits, claims, moves, and calls that were refused. An edit opens as a before-and-after diff.
+- When an agent changes the note you have open, the blocks it changed get a faint bar in the margin and its logo; click the logo to compare before and after.
+- A note an agent is reading or changing carries its logo in the sidebar, on its tab and above the note. Turn on Follow agents (in the activity window, or ⌘K) and each note an agent edits opens as it edits it.
+- For your review: notes an agent changed that you haven't opened since get a dot in the sidebar, and the activity window lists them first.
+- In a note's history, versions that hold an agent's changes carry its logo.
+- Logos for more agents (Claude Code, Gemini CLI, Roo Code, Kilo Code, Qoder, CodeBuddy, Junie, Goose and others); an agent without one shows its initial instead of a robot.
+
+### Changed
+
+- One Tasks tab for every task. Tasks in the sidebar opens it; the title at the top picks all notes or one project. The sidebar no longer switches between Notes and Projects — a project folder has a small board icon that opens its tasks — and the separate tasks list is gone. The app says "task" everywhere ("issue" is only the agents' word).
+- In the Tasks tab, a click (or Enter) opens the note at the task; Space, or the button that shows when you point at a task, opens the side panel; X steps the status.
+- The tray is gone: it did nearly what pinned notes do. Tabs left on it come back to the tab strip once.
+- The agent log (`.ornata/agent-log.jsonl`) now records every tool call an agent makes and what it says it is doing: tool names, notes and times, never what it read or searched for. It stays on your computer.
+
+### Fixed
+
+- An agent's write to a note you had unsaved typing in was overwritten by the autosave. Now both are kept when they changed different lines; when they changed the same lines your text is kept, the agent's version goes into the note's history, and Ornata tells you.
+- A note reloaded after a change on disk keeps the caret where it was.
+
 ## [0.16.0] - 2026-12-02
 
 ### Added

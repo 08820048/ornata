@@ -10,6 +10,45 @@ export type Release = {
 
 export const RELEASES: Release[] = [
   {
+    version: "0.17.0",
+    zh: {
+      summary: "看得见智能体在做什么：它在干什么、在哪篇笔记里、改了什么；它的写入不再被你的输入覆盖。所有任务合进一个任务页签。",
+      changes: [
+        "看得见智能体在做什么。智能体干活时，状态栏会显示它在做什么：它自己说的那句话（新增的 `set_status` 工具会让智能体说明），没说时显示它最近的动作。点它跳到那篇笔记。",
+        "智能体活动（⌘K →「智能体活动」，或状态栏那一行旁边的列表图标）：按天、按每一段工作列出智能体在这个笔记库里做过的所有事和各用了多久——读、改、认领、移动，以及被拒绝的操作。修改那一条可以打开改前改后的对比。",
+        "智能体改了你正开着的笔记时，被改的段落左侧会出现一条淡色竖线和它的标志，点标志能对比改前改后。",
+        "智能体正在读或改的笔记，在侧栏、页签和笔记顶部都会挂上它的标志。打开「跟随智能体」（在活动页里，或 ⌘K），它改哪篇笔记，就打开哪篇。",
+        "待你过目：智能体改过、你还没打开看的笔记，在侧栏里有一个小圆点，活动页最上面也会列出它们。",
+        "笔记的历史里，含智能体修改的版本会带上它的标志。",
+        "认得更多智能体的标志（Claude Code、Gemini CLI、Roo Code、Kilo Code、Qoder、CodeBuddy、Junie、Goose 等）；没有标志的显示名字首字母，不再是统一的机器人。",
+        "所有任务合进一个「任务」页签。侧栏的「任务」打开它，点顶部的标题选「全部笔记」或某个项目。侧栏不再在「笔记」和「项目」之间切换，项目文件夹旁有个小看板图标，点它看这个项目的任务；原来单独的任务清单去掉了。界面里统一叫「任务」（「issue」只是智能体工具里的叫法）。",
+        "任务页签里，单击（或回车）在笔记里打开那条任务；按空格，或鼠标停在任务上时出现的按钮，打开侧边面板；按 X 切换状态。",
+        "去掉了托盘：它和置顶几乎一样。托盘里剩下的页签会放回标签栏一次。",
+        "智能体日志（`.ornata/agent-log.jsonl`）现在记录智能体的每次工具调用和它说自己在做什么：只有工具名、笔记和时间，不含它读到或搜索的内容，也不会离开你的电脑。",
+        "修复：你在笔记里有没保存的输入时，智能体写进去的内容会被自动保存盖掉。现在两边改的是不同的地方就都保留；改了同一处就保留你的版本，智能体的版本存进这篇笔记的历史，并提示你。",
+        "从磁盘重新载入被改过的笔记时，光标留在原来的位置。",
+      ],
+    },
+    date: "December 2, 2026",
+    dateTime: "2026-12-02",
+    summary: "See what your agents are doing: what they are working on, which notes they are in, what they changed — and their writes no longer vanish under your typing. Every task in one Tasks tab.",
+    changes: [
+      "See what your agents are doing. While an agent works, the status bar says what it is doing in its own words (agents are asked to say it with the new `set_status` tool) or, when it hasn’t said, its last move. Click it to go to that note.",
+      "Agent activity (⌘K → Agent activity, or the list icon beside the status line): everything agents did in this vault, by day and by stretch of work, with how long each took — reads, edits, claims, moves, and calls that were refused. An edit opens as a before-and-after diff.",
+      "When an agent changes the note you have open, the blocks it changed get a faint bar in the margin and its logo; click the logo to compare before and after.",
+      "A note an agent is reading or changing carries its logo in the sidebar, on its tab and above the note. Turn on Follow agents (in the activity window, or ⌘K) and each note an agent edits opens as it edits it.",
+      "For your review: notes an agent changed that you haven’t opened since get a dot in the sidebar, and the activity window lists them first.",
+      "In a note’s history, versions that hold an agent’s changes carry its logo.",
+      "Logos for more agents (Claude Code, Gemini CLI, Roo Code, Kilo Code, Qoder, CodeBuddy, Junie, Goose and others); an agent without one shows its initial instead of a robot.",
+      "One Tasks tab for every task. Tasks in the sidebar opens it; the title at the top picks all notes or one project. The sidebar no longer switches between Notes and Projects — a project folder has a small board icon that opens its tasks — and the separate tasks list is gone. The app says “task” everywhere (“issue” is only the agents’ word).",
+      "In the Tasks tab, a click (or Enter) opens the note at the task; Space, or the button that shows when you point at a task, opens the side panel; X steps the status.",
+      "The tray is gone: it did nearly what pinned notes do. Tabs left on it come back to the tab strip once.",
+      "The agent log (`.ornata/agent-log.jsonl`) now records every tool call an agent makes and what it says it is doing: tool names, notes and times, never what it read or searched for. It stays on your computer.",
+      "Fixed: an agent’s write to a note you had unsaved typing in was overwritten by the autosave. Now both are kept when they changed different lines; when they changed the same lines your text is kept, the agent’s version goes into the note’s history, and Ornata tells you.",
+      "A note reloaded after a change on disk keeps the caret where it was.",
+    ],
+  },
+  {
     version: "0.16.0",
     zh: {
       summary: "项目页侧边面板和全键盘操作、查看 agent 改了什么、任务补全、搜索筛选语法、标签托盘，以及在笔记库里拖动整理。",

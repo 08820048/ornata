@@ -35,7 +35,7 @@ export const FAQS_EN: Faq[] = [
   },
   {
     q: "Does Ornata have projects or a task board?",
-    a: "Yes. Right-click a folder and mark it as a project: the task lines in its notes become issues, shown in a list or on a board with Todo, In progress, Done and Canceled columns. Statuses, priority, due dates and tags are written on the line itself, so nothing is stored outside your Markdown. Agents with read & write access can claim an issue and finish it, and the card shows which agent did.",
+    a: "Yes. The Tasks tab shows every task line in your notes, as a list or on a board with Todo, In progress, Done and Canceled columns; mark a folder as a project to see its tasks on their own. Statuses, priority, due dates and tags are written on the line itself, so nothing is stored outside your Markdown. Agents with read & write access can claim a task and finish it; the card shows which agent did, and its badge opens what the agent changed.",
   },
   {
     q: "Can I export my notes?",
@@ -113,7 +113,7 @@ export const FAQS_ZH: Faq[] = [
   },
   {
     q: "Ornata 有项目或任务看板吗？",
-    a: "有。右键一个文件夹，标记为项目：其中笔记里的待办行会成为 issue，可以用列表查看，也可以放在「待办、进行中、已完成、已取消」四列的看板上。状态、优先级、截止日期和标签都写在行本身，所以不会有任何内容存在你的 Markdown 之外。有读写权限的智能体可以认领并完成 issue，卡片上会显示是哪个智能体。",
+    a: "有。「任务」页签列出笔记里的每一行任务，可以用列表查看，也可以放在「待办、进行中、已完成、已取消」四列的看板上；把文件夹标记为项目，就能单独看它的任务。状态、优先级、截止日期和标签都写在行本身，所以不会有任何内容存在你的 Markdown 之外。有读写权限的智能体可以认领并完成任务，卡片上会显示是哪个智能体，点它的徽标能看到它改了什么。",
   },
   {
     q: "可以导出笔记吗？",
