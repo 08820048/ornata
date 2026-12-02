@@ -10,6 +10,43 @@ export type Release = {
 
 export const RELEASES: Release[] = [
   {
+    version: "0.16.0",
+    zh: {
+      summary: "项目页侧边面板和全键盘操作、查看 agent 改了什么、任务补全、搜索筛选语法、标签托盘，以及在笔记库里拖动整理。",
+      changes: [
+        "项目：单击卡片或行（或按回车），任务所在那一节会从右侧滑出，可以直接阅读和编辑。停下来就会保存；如果这期间笔记被改过（在编辑器里，或被 agent 改了），会提示你重新载入，而不会覆盖。双击或按 O 打开笔记本身。",
+        "项目页可以全用键盘：J / K 上下移动，看板里 H / L 换列，空格切换状态，1–4 设优先级（0 清除），C 新建任务，Esc 关闭面板。底部状态栏会列出这些键。",
+        "已完成卡片上的 agent 徽标可以点开，逐篇查看这个 agent 在做这条任务期间对笔记的改动。从这个版本开始认领的任务才有记录。",
+        "被 agent 认领、但它已经离开（不再连接，且笔记一小时没动）的任务会变淡并显示「无人处理」，点一下就退回待办。",
+        "下面嵌套了子任务的任务会显示完成了几个。",
+        "在任务行里，`!h` 或 `!高` 会提示 `!high`，`@明天`、`@周五`、`@下周一`、`@+3`、`@12-25` 会提示日期，按 Tab 采纳。文件里保存的是标准写法（`@2026-12-04`）。",
+        "搜索筛选：`$updated:7d`（也可以写 `today` 或 `>30d`）、`$task` 和 `$task:done` 只列任务行、`$words:>500`（也可以写 `<100`、`100..500`）。可以和词语组合，`$task !urgent` 就列出所有项目里紧急的未完成任务。输入 `$` 时会列出这些写法。输入框旁的书签按钮可以收藏当前搜索，搜索框为空时显示收藏的搜索。",
+        "标签托盘：在标签页的菜单里选「放到托盘」（或「把其他页签放到托盘」），标签会收进侧栏的托盘；点一篇就放回原来的位置。",
+        "笔记库：把卡片拖到文件夹上就移进去，拖到顶部的路径上就移到那一级；在文件夹上停一会儿它会自动打开，可以一路拖进深层文件夹。",
+        "项目页里单击任务现在打开侧边面板，不再直接打开笔记；双击或按 O 打开笔记。",
+        "如果 Ornata 在打开某篇笔记时退出了，下次启动这篇笔记会保持关闭并给出提示，而不会再次让应用崩溃。",
+        "笔记库卡片能显示笔记开头的网络图片，不再是灰色占位；只会加载屏幕上那些卡片的图片。",
+      ],
+    },
+    date: "December 2, 2026",
+    dateTime: "2026-12-02",
+    summary: "A side panel and full keyboard control for projects, what an agent changed, task completions, search filters, a tray for tabs, and drag to move in the library.",
+    changes: [
+      "Projects: click a card or row (or press Enter) and the part of the note around the task slides in on the right, to read and edit in place. It saves as you pause, and if the note changed meanwhile — in the editor, or by an agent — it tells you and offers to reload instead of overwriting. Double-click or press O to open the note itself.",
+      "Projects work from the keyboard: J / K move, H / L change column on the board, Space steps the status, 1–4 set the priority (0 clears it), C adds a task, Esc closes the panel. The bar at the bottom lists the keys.",
+      "A done card’s agent badge opens what that agent changed in your notes while it worked on the task, note by note, as a diff. This covers tasks claimed from this version on.",
+      "A task claimed by an agent that has gone — no longer connected, and the note untouched for an hour — fades and says Unattended; click it to put the task back in To do.",
+      "A task with tasks nested under it shows how many of them are done.",
+      "In a task line, `!h` offers `!high`, and `@tom`, `@fri`, `@+3` or `@12-25` offer the date; Tab takes it. The note keeps the plain form (`@2026-12-04`).",
+      "Search filters: `$updated:7d` (or `today`, or `>30d`), `$task` and `$task:done` for task lines only, `$words:>500` (or `<100`, `100..500`). They combine with words, so `$task !urgent` lists every urgent open task in every project. Typing `$` lists them. The bookmark beside the field keeps a search; kept searches show while the field is empty.",
+      "A tray for tabs: Set aside on the tray (or Set other tabs aside) in a tab’s menu closes them into a tray in the sidebar; click one to put it back where it was.",
+      "Library: drag a card onto a folder to move it there, or onto the path at the top to move it up. Rest on a folder and it opens, to carry a card further down.",
+      "Clicking a task in the projects tab now opens the side panel instead of the note; double-click or O opens the note.",
+      "If Ornata quits while it is opening a note, that note stays closed the next time, with a message, instead of taking the app down again.",
+      "Library cards show images from the web that a note begins with, instead of a gray block. They load only for the cards on screen.",
+    ],
+  },
+  {
     version: "0.15.0",
     zh: {
       summary: "全库搜索面板、文件树多选、可调宽度的侧栏，以及一整套更顺滑的动效。",

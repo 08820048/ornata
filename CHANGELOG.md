@@ -2,6 +2,29 @@
 
 All notable changes to Ornata are documented in this file.
 
+## [0.16.0] - 2026-12-02
+
+### Added
+
+- Projects: click a card or row (or press Enter) and the part of the note around the task slides in on the right, to read and edit in place. It saves as you pause, and if the note changed meanwhile — in the editor, or by an agent — it tells you and offers to reload instead of overwriting. Double-click or press O to open the note itself.
+- Projects work from the keyboard: J / K move, H / L change column on the board, Space steps the status, 1–4 set the priority (0 clears it), C adds a task, Esc closes the panel. The bar at the bottom lists the keys.
+- A done card's agent badge opens what that agent changed in your notes while it worked on the task, note by note, as a diff. This covers tasks claimed from this version on.
+- A task claimed by an agent that has gone — no longer connected, and the note untouched for an hour — fades and says Unattended; click it to put the task back in To do.
+- A task with tasks nested under it shows how many of them are done.
+- In a task line, `!h` or `!高` offers `!high`, and `@tom`, `@fri`, `@明天`, `@下周一`, `@+3` or `@12-25` offer the date; Tab takes it. The note keeps the plain form (`@2026-12-04`).
+- Search filters: `$updated:7d` (or `today`, or `>30d`), `$task` and `$task:done` for task lines only, `$words:>500` (or `<100`, `100..500`). They combine with words, so `$task !urgent` lists every urgent open task in every project. Typing `$` lists them. The bookmark beside the field keeps a search; kept searches show while the field is empty.
+- A tray for tabs: Set aside on the tray (or Set other tabs aside) in a tab's menu closes them into a tray in the sidebar; click one to put it back where it was.
+- Library: drag a card onto a folder to move it there, or onto the path at the top to move it up. Rest on a folder and it opens, to carry a card further down.
+
+### Changed
+
+- Clicking a task in the projects tab opens the side panel instead of the note; double-click or O opens the note.
+
+### Fixed
+
+- If Ornata quits while it is opening a note, that note stays closed the next time, with a message, instead of taking the app down again.
+- Library cards show images from the web that a note begins with, instead of a gray block. They load only for the cards on screen.
+
 ## [0.15.0] - 2026-12-01
 
 ### Added
