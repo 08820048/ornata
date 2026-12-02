@@ -44,6 +44,7 @@ import { vaultNote } from "@/lib/noteRef";
 import { cx, isMac, parentDir } from "@/lib/utils";
 import { relIsUnder } from "@/lib/noteRef";
 import { MoveDialog } from "@/components/library/MoveDialog";
+import { AgentTouch } from "@/components/mcp/AgentTouch";
 import { modKey, type Pick, useTreeSelection } from "./useTreeSelection";
 import { useVault } from "@/stores/vault";
 import {
@@ -529,6 +530,7 @@ function Row({ node, depth }: { node: TreeNode; depth: number }) {
             {node.name}
           </span>
         )}
+        {!isFolder && !isRenaming && <AgentTouch rel={node.rel} className={cx("ml-auto pl-1.5", isSelected && "text-invert-ink/70")} />}
         {project && !isRenaming && (
           <button
             type="button"

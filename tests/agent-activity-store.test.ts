@@ -1,4 +1,5 @@
-import { expect, mock, test } from "bun:test";
+import { afterAll, beforeAll, expect, mock, test } from "bun:test";
+import { GlobalRegistrator } from "@happy-dom/global-registrator";
 
 const tails: { events: unknown[]; offset: number }[] = [];
 const offsets: number[] = [];
@@ -10,6 +11,13 @@ mock.module("@tauri-apps/api/core", () => ({
   },
   convertFileSrc: (path: string) => path,
 }));
+
+mock.module("@tauri-apps/api/event", () => ({ listen: async () => () => undefined, emit: async () => undefined }));
+mock.module("@tauri-apps/api/window", () => ({ getCurrentWindow: () => ({ label: "main" }) }));
+mock.module("@tauri-apps/plugin-opener", () => ({ openUrl: async () => undefined, openPath: async () => undefined }));
+
+beforeAll(() => GlobalRegistrator.register());
+afterAll(async () => GlobalRegistrator.unregister());
 
 const read = (at: number) => ({ kind: "call", at, agent: "claude-code", tool: "read_note", rel: "a.md", ok: true });
 
@@ -36,4 +44,28 @@ test("the first look only finds the end; later ones bring what is new", async ()
   tails.push({ events: [read(9)], offset: 10 });
   await store.poll("/other");
   expect(useAgentActivity.getState().latest).toBeNull();
+});
+
+test("notes an agent is on are marked, and with follow on its edits come up", async () => {
+  const { useAgentActivity } = await import("../src/stores/agentActivity");
+  const { useVault } = await import("../src/stores/vault");
+  const store = useAgentActivity.getState();
+  const now = Date.now();
+  tails.push({ events: [], offset: 0 });
+  await store.poll("/third");
+  store.setFollow(true);
+  tails.push({
+    events: [
+      { kind: "call", at: now + 1000, agent: "codex", tool: "read_note", rel: "a.md", ok: true },
+      { kind: "write", at: now + 1001, agent: "codex", rel: "b.md", before: null },
+    ],
+    offset: 50,
+  });
+  await store.poll("/third");
+  const touched = useAgentActivity.getState().touched;
+  expect(touched["a.md"]).toMatchObject({ agent: "codex", edit: false });
+  expect(touched["b.md"]).toMatchObject({ agent: "codex", edit: true });
+  const view = useVault.getState().view;
+  expect(view?.type === "note" && view.note.kind === "vault" && view.note.rel).toBe("b.md");
+  store.setFollow(false);
 });

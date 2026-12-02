@@ -30,6 +30,7 @@ export function AgentActivityWindow() {
   const t = useT();
   const open = useAgentActivity((s) => s.windowOpen);
   const seq = useAgentActivity((s) => s.seq);
+  const follow = useAgentActivity((s) => s.follow);
   const [events, setEvents] = useState<AgentEvent[] | null>(null);
   const [diff, setDiff] = useState<ChangeMark | null>(null);
 
@@ -88,7 +89,18 @@ export function AgentActivityWindow() {
     <>
       <Modal open={open} onClose={close} className="w-[660px]" ariaLabel={t("activity.title")}>
         <div className="flex max-h-[72vh] flex-col">
-          <div className="border-b border-line-soft px-5 py-3.5 text-[14px] font-semibold text-ink">{t("activity.title")}</div>
+          <div className="flex items-center gap-3 border-b border-line-soft px-5 py-3">
+            <span className="min-w-0 flex-1 text-[14px] font-semibold text-ink">{t("activity.title")}</span>
+            <label className="flex shrink-0 cursor-pointer items-center gap-2 text-[12px] text-muted" title={t("activity.followHint")}>
+              <input
+                type="checkbox"
+                checked={follow}
+                onChange={(event) => useAgentActivity.getState().setFollow(event.target.checked)}
+                className="accent-[var(--ink)]"
+              />
+              {t("activity.follow")}
+            </label>
+          </div>
           <div className="min-h-0 flex-1 overflow-y-auto px-3 py-2">
             {events?.length === 0 && <p className="px-3 py-10 text-center text-[12.5px] text-faint">{t("activity.empty")}</p>}
             {days.map(({ day, segments }) => (

@@ -40,6 +40,14 @@ export function AgentPulse() {
     return () => window.clearInterval(timer);
   }, [anyone]);
 
+  // Notes agents touched stop being marked a minute later, connected or not.
+  const touchedAny = useAgentActivity((s) => Object.keys(s.touched).length > 0);
+  useEffect(() => {
+    if (!touchedAny) return;
+    const timer = window.setInterval(() => useAgentActivity.getState().prune(), 5000);
+    return () => window.clearInterval(timer);
+  }, [touchedAny]);
+
   const lead = here[0];
   const rel = lead ? eventRel(lead.last) : null;
   const text = lead ? (lead.status ? t("activity.status", { who: lead.agent, text: lead.status }) : agentLabel(t, lead.last)) : "";

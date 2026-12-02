@@ -1,6 +1,8 @@
 import { useEffect } from "react";
 import { create } from "zustand";
-import { newerThan, updatePresence, type AgentEvent, type Presence } from "@/lib/agentActivity";
+import { actionOf, eventRel, newerThan, updatePresence, type AgentEvent, type Presence } from "@/lib/agentActivity";
+import { vaultNote } from "@/lib/noteRef";
+import { useVault } from "@/stores/vault";
 import { ipc } from "@/lib/ipc";
 
 /**
@@ -9,6 +11,38 @@ import { ipc } from "@/lib/ipc";
  * lines added since the last one. Only while an agent is connected and the
  * window is visible; the first look of a vault just finds the end.
  */
+/** How long a note counts as one an agent is working on after its last touch. */
+export const TOUCH_MS = 60_000;
+
+export interface Touch {
+  agent: string;
+  at: number;
+  /** It changed the note (else it read it). */
+  edit: boolean;
+}
+
+const FOLLOW_KEY = "ornata:followAgents";
+
+function loadFollow(): boolean {
+  try {
+    return localStorage.getItem(FOLLOW_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function touches(before: Record<string, Touch>, events: AgentEvent[], now: number): Record<string, Touch> {
+  const out: Record<string, Touch> = {};
+  for (const [rel, touch] of Object.entries(before)) if (now - touch.at < TOUCH_MS) out[rel] = touch;
+  for (const event of events) {
+    const rel = eventRel(event);
+    const action = actionOf(event);
+    if (!rel || action === "refused" || action === "delete" || now - event.at >= TOUCH_MS) continue;
+    out[rel] = { agent: event.agent, at: event.at, edit: action === "edit" || action === "move" };
+  }
+  return out;
+}
+
 interface AgentActivityState {
   root: string;
   /** Byte offset of the next look; -1 until the first one. */
@@ -18,6 +52,13 @@ interface AgentActivityState {
   latest: AgentEvent | null;
   /** Each agent's newest state (`presentAgents` says who is still here). */
   presence: Record<string, Presence>;
+  /** Notes agents read or changed in the last `TOUCH_MS`, by rel. */
+  touched: Record<string, Touch>;
+  /** Open each note an agent edits, as it edits it. Remembered on this machine. */
+  follow: boolean;
+  setFollow: (on: boolean) => void;
+  /** Forget touches that have run out. */
+  prune: () => void;
   /** Bumped per new event, so the same event twice still shows twice. */
   seq: number;
   windowOpen: boolean;
@@ -31,12 +72,27 @@ export const useAgentActivity = create<AgentActivityState>((set, get) => ({
   since: 0,
   latest: null,
   presence: {},
+  touched: {},
+  follow: loadFollow(),
+  setFollow: (follow) => {
+    set({ follow });
+    try {
+      localStorage.setItem(FOLLOW_KEY, follow ? "1" : "0");
+    } catch {
+      // Not remembered; it still applies now.
+    }
+  },
+  prune: () => {
+    const { touched } = get();
+    const next = touches(touched, [], Date.now());
+    if (Object.keys(next).length !== Object.keys(touched).length) set({ touched: next });
+  },
   seq: 0,
   windowOpen: false,
   setWindowOpen: (windowOpen) => set({ windowOpen }),
 
   poll: async (root) => {
-    if (root !== get().root) set({ root, offset: -1, since: 0, latest: null, presence: {} });
+    if (root !== get().root) set({ root, offset: -1, since: 0, latest: null, presence: {}, touched: {} });
     const { offset } = get();
     try {
       const tail = await ipc.agentActivityTail(Math.max(0, offset));
@@ -44,7 +100,13 @@ export const useAgentActivity = create<AgentActivityState>((set, get) => ({
       if (offset < 0) {
         const last = tail.events[tail.events.length - 1];
         // An agent at work when the app looked first is shown at once.
-        set({ offset: tail.offset, since: last ? last.at : Date.now(), presence: updatePresence({}, tail.events.slice(-200)) });
+        const recent = tail.events.slice(-200);
+        set({
+          offset: tail.offset,
+          since: last ? last.at : Date.now(),
+          presence: updatePresence({}, recent),
+          touched: touches({}, recent, Date.now()),
+        });
         return;
       }
       const fresh = newerThan(tail.events, get().since);
@@ -52,9 +114,25 @@ export const useAgentActivity = create<AgentActivityState>((set, get) => ({
       set({
         offset: tail.offset,
         ...(newest
-          ? { since: newest.at, latest: newest, seq: get().seq + 1, presence: updatePresence(get().presence, fresh) }
+          ? {
+              since: newest.at,
+              latest: newest,
+              seq: get().seq + 1,
+              presence: updatePresence(get().presence, fresh),
+              touched: touches(get().touched, fresh, Date.now()),
+            }
           : {}),
       });
+      // Following: the note the agent just changed comes up.
+      const edited = [...fresh].reverse().find((event) => event.kind === "write");
+      if (get().follow && edited?.kind === "write") {
+        const vault = useVault.getState();
+        const shown = vault.view?.type === "note" && vault.view.note.kind === "vault" ? vault.view.note.rel : null;
+        if (shown !== edited.rel) {
+          vault.expandTo(edited.rel);
+          vault.setView({ type: "note", note: vaultNote(edited.rel) });
+        }
+      }
     } catch {
       // No vault, or the log can't be read: try again on the next look.
     }

@@ -36,6 +36,7 @@ import { cx, keyLabel, parentDir } from "@/lib/utils";
 import { Modal } from "@/components/ui/Modal";
 import { useProjects } from "@/stores/projects";
 import { useAgentActivity } from "@/stores/agentActivity";
+import { toast } from "sonner";
 import { useTabs } from "@/stores/tabs";
 import { useUi } from "@/stores/ui";
 import { useSearch } from "@/stores/search";
@@ -175,6 +176,16 @@ export function CommandPalette() {
         label: t("activity.title"),
         icon: IconRobot,
         run: () => useAgentActivity.getState().setWindowOpen(true),
+      },
+      {
+        id: "follow-agents",
+        label: t("activity.follow"),
+        icon: IconRobot,
+        run: () => {
+          const on = !useAgentActivity.getState().follow;
+          useAgentActivity.getState().setFollow(on);
+          toast(t(on ? "activity.followOn" : "activity.followOff"));
+        },
       },
       {
         id: "whats-new",

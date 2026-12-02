@@ -19,6 +19,7 @@ import {
 import { useState } from "react";
 import { toast } from "sonner";
 import { NoteBreadcrumb } from "@/components/editor/NoteBreadcrumb";
+import { AgentTouch } from "@/components/mcp/AgentTouch";
 import { ActionSwapIcon } from "@/components/motion/action-swap";
 import {
   MorphPopover,
@@ -77,6 +78,7 @@ export function PaneHeader({
     >
           <NavButtons tab={tab} />
           {note && <NoteBreadcrumb note={note} />}
+          {note?.kind === "vault" && <AgentTouch rel={note.rel} withText className="ml-2 min-w-0" />}
 
           <div className="ml-auto flex items-center gap-0.5">
             {note && (

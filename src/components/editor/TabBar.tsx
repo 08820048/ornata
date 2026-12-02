@@ -32,6 +32,7 @@ import {
 } from "@/stores/tabs";
 import { useVault } from "@/stores/vault";
 import { useT } from "@/stores/locale";
+import { AgentTouch } from "@/components/mcp/AgentTouch";
 
 /**
  * Code-editor style tab strip for open notes (and the graph, when open).
@@ -297,6 +298,7 @@ function Tab({
         <IconLayoutKanban size={12} stroke={2} className="relative z-10 shrink-0 text-faint" />
       )}
       <span className="relative z-10 truncate">{title}</span>
+      {tab.kind === "vault" && <AgentTouch rel={tab.rel} className="relative z-10" />}
       <Tooltip label={t("editor.closeTab")} side="bottom">
         <button
           type="button"
