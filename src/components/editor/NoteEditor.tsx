@@ -30,6 +30,7 @@ import { slashHighlightKey } from "./slashHighlight";
 import { usePaneLinkClicks, usePaneRequests } from "./usePaneRequests";
 import {
   countWords,
+  SHOW_HISTORY,
   useNoteContentEffects,
   useNoteContentState,
 } from "./useNoteContent";
@@ -176,6 +177,17 @@ export const NoteEditor = memo(function NoteEditor({
       content,
       reloadIfChanged,
     });
+
+  // An autosave that kept your text over someone else's points here.
+  useEffect(() => {
+    if (note.kind !== "vault") return;
+    const rel = note.rel;
+    const show = (event: Event) => {
+      if ((event as CustomEvent<string>).detail === rel) setHistoryOpen(true);
+    };
+    window.addEventListener(SHOW_HISTORY, show);
+    return () => window.removeEventListener(SHOW_HISTORY, show);
+  }, [note, setHistoryOpen]);
 
   useEffect(() => {
     if (!editor || editor.isDestroyed) return;

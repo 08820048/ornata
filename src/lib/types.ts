@@ -345,3 +345,11 @@ export interface McpInstallOutcome {
   path: string;
   onPath: boolean;
 }
+
+/** What an autosave did (`note_save.rs`). */
+export type SaveOutcome =
+  | { kind: "saved" }
+  /** The note had changed on disk; both sides merged into `text`. */
+  | { kind: "merged"; text: string; by: string | null }
+  /** The note had changed in the same place; the editor's text was kept. */
+  | { kind: "kept"; by: string | null };

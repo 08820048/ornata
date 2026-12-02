@@ -20,7 +20,9 @@ mod image_source;
 mod import;
 mod legacy;
 mod line_diff;
+mod merge3;
 mod mentions;
+mod note_save;
 mod notes;
 mod open_guard;
 #[cfg(target_os = "macos")]
@@ -106,6 +108,7 @@ pub fn run() {
             external_notes::open_external_link,
             commands::read_note,
             commands::write_note,
+            commands::save_note,
             commands::read_app_data,
             commands::write_app_data,
             commands::list_templates,

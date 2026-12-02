@@ -16,6 +16,7 @@ import {
 } from "@/lib/frontmatter";
 import { rewriteLinksInMarkdown, wikiToMarkdown } from "@/lib/noteLinks";
 import { applyLinkRewritesToEditor } from "./linkRewrites";
+import { caretAnchor, restoreCaret } from "./keepCaret";
 import { noteAssetRoot, noteKey, noteTitle, sameNote } from "@/lib/noteRef";
 import { flattenNotes } from "@/lib/tree";
 import type { NoteRef } from "@/lib/types";
@@ -50,6 +51,9 @@ function sameOutline(current: OutlineItem[], next: OutlineItem[]) {
 }
 
 /** The note's outgoing link targets, as one comparable string. */
+/** Asks the pane showing note `detail` (a rel) to open its history. */
+export const SHOW_HISTORY = "ornata:show-history";
+
 export function linkSignature(text: string | null): string {
   if (!text) return "";
   const targets = new Set<string>();
@@ -130,6 +134,9 @@ export function useNoteContentState({
   // resulting onUpdate doesn't mark the fresh content as an unsaved edit.
   const swapping = useRef(false);
   const refreshWhenActive = useRef(false);
+  // Puts a merged text (the editor's and a change on disk) into the editor,
+  // keeping the caret and scroll; false when it can't (no editor yet).
+  const applyMerged = useRef<((text: string) => boolean) | null>(null);
 
   const syncOutline = useCallback((instance: Editor) => {
     const next = outlineHeadingElements(instance).map((heading, index) => {
@@ -153,16 +160,36 @@ export function useNoteContentState({
       // concurrent note switch can't swap it out mid-save).
       const fullText = joinFrontmatter(frontmatter.current, markdown);
       try {
+        // What the editor's text now stands on: normally what was written.
+        let base = fullText;
         if (target.kind === "vault") {
-          await ipc.writeNote(target.rel, fullText);
+          const current = sameNote(noteRef.current, target);
+          const outcome = await ipc.saveNote(target.rel, fullText, current ? lastSaved.current : null);
           useVault
             .getState()
             .touchNote(target.rel, Date.now(), linkSignature(fullText) !== linkSignature(lastSaved.current));
+          if (current && outcome.kind !== "saved") {
+            const who = outcome.by ?? t("save.someone");
+            if (outcome.kind === "merged") {
+              // Typing since this save began keeps its base; the next save merges again.
+              if (pending.current === null && applyMerged.current?.(outcome.text)) base = outcome.text;
+              toast(t("save.merged", { who }), { id: `merge-${targetKey}` });
+            } else {
+              toast.warning(t("save.kept", { who }), {
+                id: `merge-${targetKey}`,
+                description: t("save.keptHint"),
+                action: {
+                  label: t("save.showHistory"),
+                  onClick: () => window.dispatchEvent(new CustomEvent(SHOW_HISTORY, { detail: target.rel })),
+                },
+              });
+            }
+          }
         } else {
           await ipc.writeExternalNote(target.path, fullText);
         }
         if (sameNote(noteRef.current, target)) {
-          lastSaved.current = fullText;
+          lastSaved.current = base;
           setSaveState("idle");
         }
         toast.dismiss(`save-${targetKey}`);
@@ -280,6 +307,7 @@ export function useNoteContentState({
     loadedKey,
     swapping,
     refreshWhenActive,
+    applyMerged,
     syncOutline,
     persist,
     debouncedPersist,
@@ -330,6 +358,7 @@ export function useNoteContentEffects({
     loadedKey,
     swapping,
     refreshWhenActive,
+    applyMerged,
     syncOutline,
     persist,
     debouncedPersist,
@@ -476,6 +505,28 @@ export function useNoteContentEffects({
       // note may have been deleted externally; tree refresh handles it
     }
   }, [editor, language, syncOutline]);
+
+  applyMerged.current = (text: string) => {
+    if (!editor || editor.isDestroyed) return false;
+    const { frontmatter: fm, body } = splitFrontmatter(text);
+    frontmatter.current = fm;
+    setRawText(text);
+    setProperties(parseFrontmatter(fm));
+    if (markdownSource) return true;
+    const caret = caretAnchor(editor);
+    const scroller = scrollRef.current;
+    const top = scroller?.scrollTop ?? 0;
+    swapping.current = true;
+    editor.commands.setContent(wikiToMarkdown(body, flattenNotes(useVault.getState().tree)), {
+      contentType: "markdown",
+    });
+    swapping.current = false;
+    restoreCaret(editor, caret);
+    if (scroller) scroller.scrollTop = top;
+    syncOutline(editor);
+    setWords(countWords(body, language));
+    return true;
+  };
 
   const updateActiveOutline = useCallback(() => {
     if (outlineFrame.current !== null) return;

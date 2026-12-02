@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import type { OutlineEntry } from "./pdfOutline";
 import type {
+  SaveOutcome,
   ExternalNote,
   ImageUpload,
   PdfSettings,
@@ -91,6 +92,9 @@ export const ipc = {
   readNote: (rel: string) => call<string>("read_note", { rel }),
   writeNote: (rel: string, content: string) =>
     call<void>("write_note", { rel, content }),
+  /** The editor's autosave: merges with a change made on disk since `base` (`note_save.rs`). */
+  saveNote: (rel: string, content: string, base: string | null) =>
+    call<SaveOutcome>("save_note", { rel, content, base }),
   createNote: (dir: string, title: string) =>
     call<string>("create_note", { dir, title }),
   createFolder: (dir: string, name: string) =>

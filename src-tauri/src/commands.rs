@@ -246,6 +246,22 @@ pub fn read_note(state: State<'_, AppState>, rel: String) -> AppResult<String> {
     notes::read_note(&state.root()?, &rel)
 }
 
+/// The editor's autosave: like `write_note`, but merges with a change made
+/// on disk since `base` (`note_save.rs`).
+#[tauri::command]
+pub fn save_note(
+    state: State<'_, AppState>,
+    own: State<'_, crate::watcher::SelfWrites>,
+    rel: String,
+    content: String,
+    base: Option<String>,
+) -> AppResult<crate::note_save::SaveOutcome> {
+    let root = state.root()?;
+    let outcome = crate::note_save::save(&root, &rel, &content, base.as_deref())?;
+    own.record(&vault::resolve_rel(&root, &rel)?);
+    Ok(outcome)
+}
+
 #[tauri::command]
 pub fn write_note(
     state: State<'_, AppState>,

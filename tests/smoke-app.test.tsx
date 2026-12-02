@@ -18,12 +18,24 @@ const NOTES = ["a.md", "b.md", "c.md", "d.md", "e.md"];
 /** What the mocked `read_note` command returns. */
 const note = { body: "# Hello\n\nbody text" };
 
+/** Autosaves made (`save_note`), and what the next one answers. */
+const saves: { calls: { rel: string; content: string; base: string | null }[]; next: unknown } = {
+  calls: [],
+  next: { kind: "saved" },
+};
+
 /** What the mocked `mcp_status` command returns. */
 const mcp: { status: unknown } = { status: null };
 
 mock.module("@tauri-apps/api/core", () => ({
-  invoke: async (command: string) => {
+  invoke: async (command: string, args?: Record<string, unknown>) => {
     if (command === "read_note") return note.body;
+    if (command === "save_note") {
+      saves.calls.push(args as (typeof saves.calls)[number]);
+      const answer = saves.next;
+      saves.next = { kind: "saved" };
+      return answer;
+    }
     if (command === "mcp_status") return mcp.status;
     if (command === "load_tree") {
       return NOTES.map((rel) => ({ name: rel.replace(".md", ""), rel, kind: "note", modifiedMs: 0 }));
@@ -458,6 +470,43 @@ describe("AppShell smoke", () => {
     });
     expect(pane().textContent).toContain("typing");
     expect(pane().textContent).not.toContain("something else entirely");
+    note.body = "# Hello\n\nbody text";
+  });
+
+  test("an autosave that meets an agent's change on disk takes the merge into the editor", async () => {
+    note.body = "# Plan\n\nfirst line\n\nlast line";
+    const { act, useVault, vaultNote } = await mountShell();
+    await act(async () => {
+      useVault.setState({ view: null });
+      useVault.getState().setView({ type: "note", note: vaultNote("merge.md") });
+    });
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 120));
+    });
+    const pane = () => document.querySelector<HTMLElement>('[data-pane="vault:merge.md"] .ProseMirror')!;
+    const editor = (pane() as unknown as { editor: import("@tiptap/core").Editor }).editor;
+    saves.calls.length = 0;
+    // The agent added a line while this typing was unsaved: the backend merged them.
+    saves.next = { kind: "merged", text: "# Plan\n\nfirst line typed\n\nlast line\n\nby the agent", by: "claude-code" };
+    await act(async () => {
+      const end = editor.state.doc.child(0).nodeSize + editor.state.doc.child(1).nodeSize - 1;
+      editor.commands.insertContentAt(end, " typed");
+    });
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 700));
+    });
+    expect(saves.calls[0]?.base).toBe("# Plan\n\nfirst line\n\nlast line");
+    expect(pane().textContent).toContain("by the agent");
+    expect(pane().textContent).toContain("first line typed");
+    // The next save stands on the merged text, so it doesn't undo the agent's line.
+    await act(async () => {
+      editor.commands.insertContentAt(editor.state.doc.content.size - 1, "!");
+    });
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 700));
+    });
+    expect(saves.calls[1]?.base).toBe("# Plan\n\nfirst line typed\n\nlast line\n\nby the agent");
+    expect(saves.calls[1]?.content).toContain("by the agent");
     note.body = "# Hello\n\nbody text";
   });
 });

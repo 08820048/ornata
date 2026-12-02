@@ -100,6 +100,16 @@ pub fn record_write(root: &Path, rel: &str, before: Option<i64>) {
     }
 }
 
+/// The agent that last wrote `rel`, if that was within `within_ms`: who an
+/// autosave that met someone else's change should name.
+pub fn last_writer(root: &Path, rel: &str, within_ms: i64) -> Option<String> {
+    let since = now_ms() - within_ms;
+    read_events(root).into_iter().rev().find_map(|event| match event {
+        Event::Write { at, agent, rel: r, .. } if r == rel && at >= since => Some(agent),
+        _ => None,
+    })
+}
+
 fn read_events(root: &Path) -> Vec<Event> {
     fs::read_to_string(log_path(root))
         .map(|text| text.lines().filter_map(|line| serde_json::from_str(line).ok()).collect())
