@@ -2381,6 +2381,17 @@ body.resizing-sidebar * {
     color: var(--ink);
     background: var(--hover);
 }
+.change-mark-initial {
+    display: grid;
+    place-items: center;
+    width: 12px;
+    height: 12px;
+    border: 1px solid currentColor;
+    border-radius: 3px;
+    font-size: 8px;
+    font-weight: 600;
+    line-height: 1;
+}
 .change-mark-agent.change-mark-dot::before {
     content: "";
     width: 6px;

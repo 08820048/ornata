@@ -1,7 +1,7 @@
 import { Extension } from "@tiptap/core";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
-import { agentLogo, agentLogoArt } from "@/components/projects/agentLogos";
+import { agentInitial, agentLogo, agentLogoArt } from "@/components/projects/agentLogos";
 
 /**
  * Marks on the blocks an agent just changed in the open note (its write came
@@ -43,6 +43,12 @@ function logoButton(mark: ChangeMark, label: string): HTMLElement {
     const { svg, evenodd } = agentLogoArt(logo);
     // Static markup bundled with the app (agentLogoData.ts), never user input.
     button.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"${evenodd ? ' fill-rule="evenodd" clip-rule="evenodd"' : ""} aria-hidden="true">${svg}</svg>`;
+  } else if (mark.by) {
+    // An agent we have no logo for: its initial, as elsewhere (AgentMark).
+    const initial = document.createElement("span");
+    initial.className = "change-mark-initial";
+    initial.textContent = agentInitial(mark.by);
+    button.append(initial);
   } else {
     button.classList.add("change-mark-dot");
   }

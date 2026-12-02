@@ -1,14 +1,25 @@
 import { expect, test } from "bun:test";
-import { agentLogo, agentLogoArt } from "../src/components/projects/agentLogos";
+import { agentInitial, agentLogo, agentLogoArt } from "../src/components/projects/agentLogos";
 import { AGENT_LOGOS } from "../src/components/projects/agentLogoData";
 
 test("agents are recognised by the name they report for themselves", () => {
   const cases: Array<[string, string | null]> = [
-    ["claude-code", "claude"],
-    ["Claude-Code", "claude"],
+    ["claude-code", "claudecode"],
+    ["Claude-Code", "claudecode"],
+    ["claude-ai", "claude"],
     ["codex-mcp-client", "codex"],
     ["openai-mcp", "openai"],
-    ["gemini-cli", "gemini"],
+    ["gemini-cli", "geminicli"],
+    ["gemini", "gemini"],
+    ["Roo Code", "roocode"],
+    ["Kilo Code", "kilocode"],
+    ["Visual Studio Code", "githubcopilot"],
+    ["goose", "goose"],
+    ["Cherry Studio", "cherrystudio"],
+    ["lobe-chat", "lobehub"],
+    ["CodeBuddy", "codebuddy"],
+    ["modify-bot", null],
+    ["globe", null],
     ["cursor-vscode", "cursor"],
     ["GitHub Copilot", "githubcopilot"],
     ["windsurf", "windsurf"],
@@ -35,4 +46,12 @@ test("every logo has markup, colour ones set their own fills", () => {
   }
   expect(agentLogoArt("claude").color).toBe(true);
   expect(agentLogoArt("cursor").color).toBe(false);
+});
+
+test("an agent without a logo is shown by its initial", () => {
+  expect(agentLogo("alma")).toBeNull();
+  expect(agentInitial("alma")).toBe("A");
+  expect(agentInitial("  _my-agent")).toBe("M");
+  expect(agentInitial("小助手")).toBe("小");
+  expect(agentInitial("")).toBe("?");
 });

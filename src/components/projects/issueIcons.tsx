@@ -11,7 +11,6 @@ import {
   IconCircleCheckFilled,
   IconCircleHalf2,
   IconCircleX,
-  IconRobot,
   IconSubtask,
   type Icon as TablerIcon,
 } from "@tabler/icons-react";
@@ -21,7 +20,7 @@ import { hrefToRel } from "@/lib/noteLinks";
 import { issueKey } from "@/lib/staleClaims";
 import { shownStamp, stampDay, stampText } from "@/lib/stamps";
 import type { Progress } from "@/lib/subtasks";
-import { agentLogo, agentLogoArt } from "./agentLogos";
+import { agentInitial, agentLogo, agentLogoArt } from "./agentLogos";
 import type { Issue, IssuePriority, IssueStatus } from "@/lib/types";
 import { cx } from "@/lib/utils";
 import { useT } from "@/stores/locale";
@@ -84,7 +83,18 @@ export function PriorityIcon({ priority }: { priority: IssuePriority }) {
 /** An agent's own logo, or a generic robot for one we do not know. */
 export function AgentMark({ name, size = 12 }: { name: string; size?: number }) {
   const logo = agentLogo(name);
-  if (!logo) return <IconRobot size={size} stroke={2} />;
+  if (!logo) {
+    // An agent we have no logo for: its initial, so two of them still differ.
+    return (
+      <span
+        aria-hidden="true"
+        className="grid shrink-0 place-items-center rounded-[3px] border border-current font-semibold leading-none"
+        style={{ width: size, height: size, fontSize: Math.max(7, Math.round(size * 0.62)) }}
+      >
+        {agentInitial(name)}
+      </span>
+    );
+  }
   const { evenodd, svg } = agentLogoArt(logo);
   return (
     <svg
