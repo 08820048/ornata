@@ -11,11 +11,6 @@ export const WORKFLOW: DocSection[] = [
           Every open note is a tab. <Kbd>⌘W</Kbd> closes the current one; a tab&apos;s menu has bulk close options. Your
           open tabs come back when you restart.
         </P>
-        <P>
-          To clear the strip without losing your place, choose Set aside on the tray (or Set other tabs aside) from a
-          tab&apos;s menu. The tabs close and wait in the <em>Tray</em> above your notes in the sidebar; click one to put
-          it back where it was, or Put all back.
-        </P>
         <H3>Split view</H3>
         <Ul>
           <Li>

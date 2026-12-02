@@ -33,7 +33,7 @@ The same installers, with checksums, are attached to each version on [GitHub Rel
 - **Quiet UI, your theme** — light, dark, or follow the system, with a colour scheme for each (Default, Paper, Paper Textured; Default, Basalt Bedrock, Tokyo Techno, Early Ember, Neon Noir), switchable from the status bar; one accent per theme for links, checked tasks, and the caret
 - **Portable vault** — plain files, no IDs, no frontmatter, no lock-in
 - **Import from another app** — ⌘K → "Import from another app…" finds your Obsidian vaults, Logseq graphs and iA Writer folder (or any folder of Markdown, e.g. Typora's) and copies them into a new folder, with `[[wiki]]` links, embeds and images converted; the originals are not changed
-- **Split view** — up to four notes side by side, each with its own header; drag the dividers to resize; set tabs aside on a tray and put them back where they were
+- **Split view** — up to four notes side by side, each with its own header; drag the dividers to resize
 - **Tasks and projects** — every task line in your notes, on a list or a board, for the whole vault or for a folder you mark as a project; statuses, priority and dates live on the task line (`!h` and `@fri` complete with Tab); a side panel edits a task's section in place, the whole view works from the keyboard, and agents can claim and finish tasks — then show you what they changed
 - **Works with any AI agent** — an MCP server and a command line, with access you set per vault (see below)
 

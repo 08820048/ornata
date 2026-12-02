@@ -38,7 +38,6 @@ pub const FEATURES: &[&str] = &[
     "issue_capture",
     "issue_promote",
     "issue_brief",
-    "tray",
     "tasks_project",
 ];
 

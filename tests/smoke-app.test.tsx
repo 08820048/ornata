@@ -408,6 +408,22 @@ describe("AppShell smoke", () => {
     localStorage.removeItem("ornata:session:/vault");
   });
 
+  test("tabs left on 0.16's tray come back as tabs, once", async () => {
+    const { act, useTabs, vaultNote } = await mountShell();
+    const { restoreSession } = await import("../src/lib/session");
+    const [a, b, c] = NOTES.map(vaultNote);
+    localStorage.setItem("ornata:session:/vault", JSON.stringify({ tabs: [a, c], view: { type: "note", note: a } }));
+    localStorage.setItem("ornata:tray:/vault", JSON.stringify([{ note: b, index: 1 }, { note: a, index: 0 }]));
+    await act(async () => {
+      useTabs.setState({ split: null, solo: { entries: [], index: -1 } });
+      await restoreSession("/vault");
+    });
+    const rels = () => useTabs.getState().tabs.map((tab) => (tab.kind === "vault" ? tab.rel : tab.kind));
+    expect(rels()).toEqual(["a.md", "b.md", "c.md"]);
+    expect(localStorage.getItem("ornata:tray:/vault")).toBeNull();
+    localStorage.removeItem("ornata:session:/vault");
+  });
+
   test("an agent's change on disk shows up in the open note, but never over unsaved typing", async () => {
     note.body = "# Inbox\n\nfirst line";
     const { act, useVault, vaultNote } = await mountShell();

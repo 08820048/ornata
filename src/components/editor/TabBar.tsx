@@ -1,5 +1,4 @@
 import {
-  IconStack2,
   IconArrowBarToLeft,
   IconArrowBarToRight,
   IconCircleX,
@@ -23,7 +22,7 @@ import { closeSplitKeepingFocus } from "@/lib/closePane";
 import { openNoteAside } from "@/lib/openAside";
 import { neighbourOf } from "@/lib/split";
 import { isNoteTab, noteTitle, sameTab, tabKey, tabOfView, viewOfTab } from "@/lib/noteRef";
-import type { NoteRef, TabRef } from "@/lib/types";
+import type { TabRef } from "@/lib/types";
 import { cx } from "@/lib/utils";
 import {
   nextAfterClose,
@@ -31,7 +30,6 @@ import {
   type BulkCloseScope,
   useTabs,
 } from "@/stores/tabs";
-import { useTray } from "@/stores/tray";
 import { useVault } from "@/stores/vault";
 import { useT } from "@/stores/locale";
 
@@ -183,21 +181,6 @@ function tabMenuItems(
     icon: IconX,
     onSelect: () => closeTab(target),
   });
-  if (isNoteTab(target)) {
-    items.push({
-      label: t("tray.setAside"),
-      icon: IconStack2,
-      onSelect: () => useTray.getState().setAside([target]),
-    });
-  }
-  const others = tabs.filter((tab): tab is NoteRef => isNoteTab(tab) && !sameTab(tab, target));
-  if (others.length > 0) {
-    items.push({
-      label: t("tray.setAsideOthers"),
-      icon: IconStack2,
-      onSelect: () => useTray.getState().setAside(others),
-    });
-  }
   if (tabs.length > 1) {
     items.push({
       label: t("editor.closeOtherTabs"),

@@ -8,7 +8,6 @@ import { flattenNotes } from "@/lib/tree";
 import type { NoteRef, TabRef, TreeSort, View } from "@/lib/types";
 import { t } from "@/stores/locale";
 import { useTabs } from "@/stores/tabs";
-import { useTray } from "@/stores/tray";
 import { useVault } from "@/stores/vault";
 
 /**
@@ -82,9 +81,30 @@ function parseView(value: unknown): View | null {
   return null;
 }
 
+/**
+ * 0.16.0 had a tray that kept tabs set aside (`ornata:tray:<root>`); it was
+ * removed as a near-twin of pinned notes. Whatever was on it comes back once
+ * as tabs, in the places they had, and the stored tray goes.
+ */
+function takeTray(root: string): { note: unknown; index: number }[] {
+  const key = `ornata:tray:${root}`;
+  try {
+    const raw = localStorage.getItem(key);
+    if (raw === null) return [];
+    localStorage.removeItem(key);
+    const items: unknown = JSON.parse(raw);
+    if (!Array.isArray(items)) return [];
+    return items
+      .filter((item): item is { note: unknown; index: number } => !!item && typeof item.index === "number")
+      .sort((a, b) => a.index - b.index);
+  } catch {
+    return [];
+  }
+}
+
 export async function restoreSession(root: string) {
   if (!root) return;
-  useTray.getState().restore(root);
+  const tray = takeTray(root);
   // Notes the last run went down while opening stay closed this time.
   const crashed = await crashedNotes(root);
   let data: Session | null = null;
@@ -99,6 +119,7 @@ export async function restoreSession(root: string) {
   } catch {
     data = null;
   }
+  if (!data && tray.length) data = { tabs: [], view: null };
   if (!data) return;
 
   const vault = useVault.getState();
@@ -106,6 +127,12 @@ export async function restoreSession(root: string) {
   const parsedTabs = (data.tabs ?? [])
     .map(parseTab)
     .filter((tab): tab is TabRef => tab !== null);
+  for (const item of tray) {
+    const note = parseNoteRef(item.note);
+    if (note && !parsedTabs.some((tab) => sameTab(tab, note))) {
+      parsedTabs.splice(Math.min(item.index, parsedTabs.length), 0, note);
+    }
+  }
   const parsedView = parseView(data.view);
   const externalPaths = [
     ...parsedTabs,
