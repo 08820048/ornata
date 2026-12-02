@@ -19,7 +19,6 @@ use crate::mentions::{self, Mention};
 use crate::search::SearchHit;
 use crate::issues::{self, Issue, IssueStatus, Priority};
 use crate::projects::{self, ProjectSummary};
-use crate::tasks::{self, OpenTask};
 use crate::vault::{self, TreeNode};
 use crate::{agent_docs, assets, legacy, notes, search, upload};
 
@@ -470,22 +469,6 @@ pub fn link_mention(
 }
 
 #[tauri::command]
-pub async fn open_tasks(state: State<'_, AppState>) -> AppResult<Vec<OpenTask>> {
-    let root = state.root()?;
-    off_main(move || tasks::open_tasks(&root)).await
-}
-
-#[tauri::command]
-pub fn complete_task(
-    state: State<'_, AppState>,
-    rel: String,
-    line: usize,
-    text: String,
-) -> AppResult<()> {
-    tasks::complete_task(&state.root()?, &rel, line, &text)
-}
-
-#[tauri::command]
 pub async fn list_projects(state: State<'_, AppState>) -> AppResult<Vec<ProjectSummary>> {
     let root = state.root()?;
     off_main(move || projects::list_projects(&root)).await
@@ -495,6 +478,12 @@ pub async fn list_projects(state: State<'_, AppState>) -> AppResult<Vec<ProjectS
 pub async fn project_issues(state: State<'_, AppState>, rel: String) -> AppResult<Vec<Issue>> {
     let root = state.root()?;
     off_main(move || projects::project_issues(&root, &rel)).await
+}
+
+#[tauri::command]
+pub async fn vault_issues(state: State<'_, AppState>) -> AppResult<Vec<Issue>> {
+    let root = state.root()?;
+    off_main(move || projects::vault_issues(&root)).await
 }
 
 #[tauri::command]
@@ -602,16 +591,6 @@ pub fn move_issue(
 #[tauri::command]
 pub fn remove_issue_notes(state: State<'_, AppState>, rel: String, line: usize, text: String) -> AppResult<usize> {
     crate::issue_move::remove_issue_notes(&state.root()?, &rel, line, &text)
-}
-
-#[tauri::command]
-pub fn reopen_task(
-    state: State<'_, AppState>,
-    rel: String,
-    line: usize,
-    text: String,
-) -> AppResult<()> {
-    tasks::reopen_task(&state.root()?, &rel, line, &text)
 }
 
 /// Export the current note contents to a markdown file chosen by the user.

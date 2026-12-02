@@ -1,4 +1,5 @@
 import {
+  IconLayoutSidebarRight,
   IconAlertSquareFilled,
   IconAntennaBars2,
   IconAntennaBars3,
@@ -136,8 +137,32 @@ export const IssueMeta = createContext<{
   showChanges: () => undefined,
 });
 
-export function usePeek() {
-  return useContext(IssueMeta).peek;
+/**
+ * The pointer's way to the side panel (the keyboard's is Space): shown on a
+ * row's or card's hover, since a click on the task itself opens its note.
+ */
+export function PeekButton({ issue, className }: { issue: Issue; className?: string }) {
+  const t = useT();
+  const peek = useContext(IssueMeta).peek;
+  return (
+    <button
+      type="button"
+      aria-label={t("projects.preview")}
+      title={t("projects.preview")}
+      // Not the start of a card drag.
+      onPointerDown={(event) => event.stopPropagation()}
+      onClick={(event) => {
+        event.stopPropagation();
+        peek(issue);
+      }}
+      className={cx(
+        "press grid h-6 w-6 shrink-0 place-items-center rounded text-faint opacity-0 transition-[opacity,color,background-color] duration-100 hover:bg-hover hover:text-ink focus-visible:opacity-100 group-hover:opacity-100",
+        className,
+      )}
+    >
+      <IconLayoutSidebarRight size={14} stroke={1.75} />
+    </button>
+  );
 }
 
 export function useStale(issue: Issue) {

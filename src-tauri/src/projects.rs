@@ -55,7 +55,7 @@ pub fn list_projects(root: &Path) -> AppResult<Vec<ProjectSummary>> {
                     name: entry.file_name().to_string_lossy().to_string(),
                     ..Default::default()
                 };
-                for issue in issues_in(root, &path)? {
+                for issue in issues_in(root, &path, true)? {
                     match issue.status {
                         IssueStatus::Todo => summary.todo += 1,
                         IssueStatus::Doing => summary.doing += 1,
@@ -92,12 +92,20 @@ pub fn project_issues(root: &Path, rel: &str) -> AppResult<Vec<Issue>> {
     if !is_project(&dir) {
         return Err(AppError::NotFound(rel.to_string()));
     }
-    issues_in(root, &dir)
+    issues_in(root, &dir, true)
 }
 
-fn issues_in(root: &Path, dir: &Path) -> AppResult<Vec<Issue>> {
-    fn walk(root: &Path, dir: &Path, top: bool, out: &mut Vec<Issue>) -> AppResult<()> {
-        if !top && is_project(dir) {
+/// Every task line in the vault, projects or not, by note path then line:
+/// the tasks tab's "All notes" scope.
+pub fn vault_issues(root: &Path) -> AppResult<Vec<Issue>> {
+    issues_in(root, &notes_root(root), false)
+}
+
+/// The issues of the notes under `dir`; with `own_only`, nested projects'
+/// notes are left to those projects.
+fn issues_in(root: &Path, dir: &Path, own_only: bool) -> AppResult<Vec<Issue>> {
+    fn walk(root: &Path, dir: &Path, top: bool, own_only: bool, out: &mut Vec<Issue>) -> AppResult<()> {
+        if own_only && !top && is_project(dir) {
             return Ok(());
         }
         let (folders, files): (Vec<_>, Vec<_>) =
@@ -111,12 +119,12 @@ fn issues_in(root: &Path, dir: &Path) -> AppResult<Vec<Issue>> {
             out.extend(parse_issues(&rel_of(root, &path)?, &content));
         }
         for entry in folders {
-            walk(root, &entry.path(), false, out)?;
+            walk(root, &entry.path(), false, own_only, out)?;
         }
         Ok(())
     }
     let mut out = Vec::new();
-    walk(root, dir, true, &mut out)?;
+    walk(root, dir, true, own_only, &mut out)?;
     Ok(out)
 }
 
@@ -250,6 +258,8 @@ mod tests {
         let names: Vec<_> = list.iter().map(|p| (p.name.as_str(), p.canceled)).collect();
         assert_eq!(names, [("App", 0), ("Sub", 1)]);
         assert_eq!(project_issues(root, &app).unwrap().len(), 3);
+        // All notes: nested projects and plain folders alike.
+        assert_eq!(vault_issues(root).unwrap().len(), 4);
 
         let page = create_issue_note(root, &app, "Fix: graph/search", "").unwrap();
         assert_eq!(page, "App/issues/Fix graph search.md");

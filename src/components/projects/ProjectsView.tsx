@@ -2,7 +2,7 @@ import { track } from "@/lib/usage";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence } from "motion/react";
 import { toast } from "sonner";
-import { IconCircleOff, IconClipboardCopy, IconFileText, IconFileArrowRight, IconLayoutKanban, IconList, IconNotes, IconPlus } from "@tabler/icons-react";
+import { IconChevronDown, IconCircleOff, IconClipboardCopy, IconFileText, IconFileArrowRight, IconFolder, IconFolderPlus, IconLayoutKanban, IconList, IconNotes, IconPlus } from "@tabler/icons-react";
 import { openNoteAt } from "@/components/editor/NoteBacklinks";
 import { ContextMenu, type MenuPosition } from "@/components/ui/ContextMenu";
 import { Tooltip } from "@/components/ui/Tooltip";
@@ -16,15 +16,15 @@ import { issueKey, staleClaims } from "@/lib/staleClaims";
 import { subtaskProgress } from "@/lib/subtasks";
 import { flattenNotes } from "@/lib/tree";
 import { NOTES_CHANGED, notifyNotesChanged } from "@/lib/vaultEvents";
-import type { Issue, IssuePriority, IssueStatus } from "@/lib/types";
+import type { Issue, IssuePriority, IssueStatus, ProjectSummary, TreeNode } from "@/lib/types";
 import { cx } from "@/lib/utils";
 import { useT } from "@/stores/locale";
-import { useProjects } from "@/stores/projects";
+import { ALL_NOTES, useProjects } from "@/stores/projects";
 import { useVault } from "@/stores/vault";
 import { AgentChanges } from "./AgentChanges";
 import { BoardView, NewCard } from "./BoardView";
 import { IssuePeek, type PeekTarget } from "./IssuePeek";
-import { ClaimBadge, DoneBadge, PRIORITIES, PRIORITY_ICONS, PriorityIcon, STATUSES, STATUS_ICONS, IssueCursor, IssueMeta, SubtaskProgress, StampLabel, StatusIcon, createCursorStore, nextStatus, issueOwnPage, openIssue, useIsCursor, usePeek, useStale } from "./issueIcons";
+import { ClaimBadge, DoneBadge, PRIORITIES, PRIORITY_ICONS, PriorityIcon, STATUSES, STATUS_ICONS, IssueCursor, IssueMeta, SubtaskProgress, StampLabel, StatusIcon, createCursorStore, nextStatus, issueOwnPage, openIssue, PeekButton, useIsCursor, useStale } from "./issueIcons";
 
 type Filter = "open" | "all";
 
@@ -49,15 +49,29 @@ function groupIssues(issues: Issue[], filter: Filter): NoteGroup[] {
     .filter((g) => g.issues.length > 0);
 }
 
+/** The project a note belongs to: the innermost marked folder holding it. */
+function projectOf(projects: ProjectSummary[], rel: string): ProjectSummary | null {
+  let best: ProjectSummary | null = null;
+  for (const project of projects) {
+    if (rel.startsWith(`${project.rel}/`) && (!best || project.rel.length > best.rel.length)) best = project;
+  }
+  return best;
+}
+
 /**
- * The projects tab: every task line of the selected project's notes, grouped
- * by note in document order, or as a board of status columns. It is a view
- * over the markdown — a status or priority change rewrites that one line.
+ * The tasks tab: every task line of the notes in scope — the whole vault, or
+ * one project's folder — grouped by note in document order, or as a board of
+ * status columns. It is a view over the markdown — a status or priority
+ * change rewrites that one line. New tasks need a project (they go into its
+ * `Tasks.md`), so "All notes" has no "+".
  */
 export function ProjectsView({ active }: { active: boolean }) {
   const t = useT();
   const selected = useProjects((s) => s.selected);
-  const project = useProjects((s) => s.projects.find((p) => p.rel === s.selected) ?? null);
+  const projects = useProjects((s) => s.projects);
+  const project = projects.find((p) => p.rel === selected) ?? null;
+  const scopeName = selected === ALL_NOTES ? t("tasks.allNotes") : (project?.name ?? selected.split("/").pop() ?? "");
+  const [scopeMenu, setScopeMenu] = useState<{ at: MenuPosition; adding: boolean } | null>(null);
   const vaultVersion = useVault((s) => s.vaultVersion);
   const [issues, setIssues] = useState<Issue[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -84,10 +98,9 @@ export function ProjectsView({ active }: { active: boolean }) {
   useEffect(() => setIssues(null), [selected]);
 
   useEffect(() => {
-    if (!active || !selected) return;
+    if (!active) return;
     let cancelled = false;
-    ipc
-      .projectIssues(selected)
+    (selected === ALL_NOTES ? ipc.vaultIssues() : ipc.projectIssues(selected))
       .then((list) => {
         if (cancelled) return;
         setIssues(list);
@@ -133,9 +146,10 @@ export function ProjectsView({ active }: { active: boolean }) {
   };
 
   const promote = async (issue: Issue) => {
-    if (!selected) return;
+    const home = selected || projectOf(projects, issue.rel)?.rel;
+    if (!home) return;
     try {
-      const rel = await promoteIssue(selected, issue, t("projects.source"));
+      const rel = await promoteIssue(home, issue, t("projects.source"));
       track("issue_promote");
       notifyNotesChanged();
       setNonce((n) => n + 1);
@@ -180,7 +194,9 @@ export function ProjectsView({ active }: { active: boolean }) {
       const page = issuePage(issue);
       // Backlinks are context, not the point: without them the brief is still worth copying.
       const backlinks = page ? await ipc.noteBacklinks(page).catch(() => []) : [];
-      await navigator.clipboard.writeText(agentBrief(project?.name ?? "", issue, backlinks));
+      await navigator.clipboard.writeText(
+        agentBrief((project ?? projectOf(projects, issue.rel))?.name ?? "", issue, backlinks),
+      );
       track("issue_brief");
       toast.success(t("projects.briefCopied"));
     } catch (err) {
@@ -258,9 +274,10 @@ export function ProjectsView({ active }: { active: boolean }) {
     [stale, progress, peekIssue],
   );
 
-  // Keyboard: j/k (↓/↑) move, h/l (←/→) change column on the board, space
-  // steps the status, 1–4 set the priority and 0 clears it, Enter opens,
-  // c adds a task, Esc lets go. Only while this tab shows and nothing that
+  // Keyboard: j/k (↓/↑) move, h/l (←/→) change column on the board, Enter
+  // opens the note (as a click does), Space shows the side panel (as in
+  // Finder's Quick Look), x steps the status, 1–4 set the priority and 0
+  // clears it, c adds a task, Esc lets go. Only while this tab shows and nothing that
   // takes text has focus.
   const [boardAdding, setBoardAdding] = useState<IssueStatus | null>(null);
   useEffect(() => cursor.set(null), [cursor, selected, mode]);
@@ -271,8 +288,9 @@ export function ProjectsView({ active }: { active: boolean }) {
         : [groups.flatMap((g) => g.issues.map(issueKey))],
     [mode, issues, groups],
   );
-  const keys = useRef({ columns, issues, setStatus, setPriority, menu, peeked, peekIssue });
-  keys.current = { columns, issues, setStatus, setPriority, menu, peeked, peekIssue };
+  const canAdd = selected !== ALL_NOTES;
+  const keys = useRef({ columns, issues, setStatus, setPriority, menu, peeked, peekIssue, canAdd });
+  keys.current = { columns, issues, setStatus, setPriority, menu, peeked, peekIssue, canAdd };
   useEffect(() => {
     if (!active) return;
     const scrollTo = (key: string | null) => {
@@ -311,6 +329,7 @@ export function ProjectsView({ active }: { active: boolean }) {
         return;
       }
       if (event.key === "c") {
+        if (!keys.current.canAdd) return;
         event.preventDefault();
         const current = issues?.find((i) => issueKey(i) === cursor.get());
         if (keys.current.columns.length > 1) setBoardAdding(current?.status ?? "todo");
@@ -319,13 +338,13 @@ export function ProjectsView({ active }: { active: boolean }) {
       }
       const issue = issues?.find((i) => issueKey(i) === cursor.get());
       if (!issue) return;
-      if (event.key === " ") {
+      if (event.key === "x") {
         event.preventDefault();
         void setStatus(issue, nextStatus(issue.status));
-      } else if (event.key === "Enter") {
+      } else if (event.key === " ") {
         event.preventDefault();
         keys.current.peekIssue(keys.current.peeked?.key === issueKey(issue) ? null : issue);
-      } else if (event.key === "o") {
+      } else if (event.key === "Enter") {
         event.preventDefault();
         openIssue(issue);
       } else if (/^[0-4]$/.test(event.key)) {
@@ -337,10 +356,6 @@ export function ProjectsView({ active }: { active: boolean }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [active, cursor]);
 
-  if (!selected || !project) {
-    return <Centered>{t("projects.pick")}</Centered>;
-  }
-
   return (
     <IssueCursor.Provider value={cursor}>
     <IssueMeta.Provider value={meta}>
@@ -349,7 +364,21 @@ export function ProjectsView({ active }: { active: boolean }) {
         <div className={cx("absolute inset-0 overflow-y-auto", peeked && "pr-[min(440px,48%)]")}>
           <div className={cx("mx-auto w-full px-8 pb-16 pt-10", mode === "board" ? "max-w-[1180px]" : "max-w-[760px]")}>
             <header className="mb-6">
-              <h1 className="note-title text-[26px] font-[680] leading-[1.14] tracking-[-0.025em] text-ink">{project.name}</h1>
+              <button
+                type="button"
+                aria-haspopup="menu"
+                title={t("tasks.scope")}
+                onClick={(event) => {
+                  const rect = event.currentTarget.getBoundingClientRect();
+                  setScopeMenu({ at: { x: rect.left, y: rect.bottom + 4 }, adding: false });
+                }}
+                className="press -ml-1.5 flex max-w-full items-center gap-1.5 rounded-md px-1.5 transition-colors duration-100 hover:bg-hover"
+              >
+                <h1 className="note-title truncate text-[26px] font-[680] leading-[1.14] tracking-[-0.025em] text-ink">
+                  {scopeName}
+                </h1>
+                <IconChevronDown size={18} stroke={2} className="shrink-0 text-faint" />
+              </button>
               <div className="mt-3 flex items-center gap-3">
                 <div className="h-1 flex-1 overflow-hidden rounded-full bg-sunken">
                   <div
@@ -402,7 +431,7 @@ export function ProjectsView({ active }: { active: boolean }) {
               </div>
             </header>
 
-            {mode === "list" && !failed && (
+            {mode === "list" && !failed && canAdd && (
               <div className="mb-6">
                 {adding ? (
                   <NewCard onSubmit={(text) => addIssue("todo", text)} onClose={() => setAdding(false)} />
@@ -420,10 +449,10 @@ export function ProjectsView({ active }: { active: boolean }) {
             )}
             {failed && <p className="py-8 text-center text-[13px] text-faint">{t("projects.loadFailed")}</p>}
             {mode === "list" && !failed && issues?.length === 0 && (
-              <Empty text={t("projects.noIssues")} hint={t("projects.syntax")} />
+              <Empty text={t(canAdd ? "projects.noIssues" : "tasks.none")} hint={t("projects.syntax")} />
             )}
             {!failed && issues && mode === "board" && (
-              <BoardView issues={issues} onStatus={setStatus} onMove={moveIssue} onAdd={addIssue} onMenu={(issue, at) => setMenu({ issue, at })} adding={boardAdding} onAdding={setBoardAdding} />
+              <BoardView issues={issues} onStatus={setStatus} onMove={moveIssue} onAdd={canAdd ? addIssue : undefined} onMenu={(issue, at) => setMenu({ issue, at })} adding={boardAdding} onAdding={setBoardAdding} />
             )}
             {mode === "list" && !failed && issues && issues.length > 0 && groups.length === 0 && (
               <Empty text={t("projects.allDone")} />
@@ -480,9 +509,29 @@ export function ProjectsView({ active }: { active: boolean }) {
               })),
               { label: t("projects.priority.none"), icon: IconCircleOff, onSelect: () => void setPriority(menu.issue, null) },
               { label: t("projects.copyBrief"), icon: IconClipboardCopy, onSelect: () => void copyBrief(menu.issue) },
-              ...(isPromoted(menu.issue)
+              ...(isPromoted(menu.issue) || !(selected || projectOf(projects, menu.issue.rel))
                 ? []
                 : [{ label: t("projects.promote"), icon: IconFileArrowRight, onSelect: () => void promote(menu.issue) }]),
+            ]}
+          />
+        )}
+        {scopeMenu && (
+          <ContextMenu
+            position={scopeMenu.at}
+            onClose={() => setScopeMenu(null)}
+            items={scopeMenu.adding ? folderItems(useVault.getState().tree, projects, t("projects.noFolders")) : [
+              { label: t("tasks.allNotes"), icon: IconNotes, onSelect: () => useProjects.getState().open(ALL_NOTES) },
+              ...projects.map((p) => ({
+                label: `${p.name}  ${p.done}/${p.todo + p.doing + p.done}`,
+                icon: IconLayoutKanban,
+                onSelect: () => useProjects.getState().open(p.rel),
+              })),
+              {
+                label: t("projects.add"),
+                icon: IconFolderPlus,
+                // A second menu in the same place: the folders that could be one.
+                onSelect: () => setTimeout(() => setScopeMenu({ at: scopeMenu.at, adding: true }), 0),
+              },
             ]}
           />
         )}
@@ -505,7 +554,6 @@ function IssueRow({
   const t = useT();
   const stale = useStale(issue);
   const here = useIsCursor(issue);
-  const peek = usePeek();
   const closed = issue.status === "done" || issue.status === "canceled";
   const parts = parseInline(issue.title, issue.rel);
   const menuAt = (event: React.MouseEvent) => {
@@ -538,8 +586,7 @@ function IssueRow({
       </Tooltip>
       <button
         type="button"
-        onClick={() => peek(issue)}
-        onDoubleClick={() => openIssue(issue)}
+        onClick={() => openIssue(issue)}
         className="flex min-w-0 flex-1 items-center gap-2 py-1.5 pr-2 text-left"
       >
         <span
@@ -590,6 +637,7 @@ function IssueRow({
         <StampLabel issue={issue} />
         {issue.priority && <PriorityIcon priority={issue.priority} />}
       </button>
+      <PeekButton issue={issue} className="mr-1 mt-1" />
     </li>
   );
 }
@@ -600,10 +648,20 @@ function today() {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
-function Centered({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="absolute inset-0 grid place-items-center text-[13px] text-faint">{children}</div>
-  );
+/** Folders that could become a project, as menu items that make them one. */
+function folderItems(tree: TreeNode[], projects: ProjectSummary[], none: string) {
+  const out: { label: string; icon: typeof IconFolder; onSelect: () => void }[] = [];
+  const walk = (nodes: TreeNode[]) => {
+    for (const node of nodes) {
+      if (node.kind !== "folder") continue;
+      if (!projects.some((p) => p.rel === node.rel)) {
+        out.push({ label: node.rel, icon: IconFolder, onSelect: () => void useProjects.getState().mark(node.rel, true) });
+      }
+      walk(node.children ?? []);
+    }
+  };
+  walk(tree);
+  return out.length ? out : [{ label: none, onSelect: () => undefined }];
 }
 
 function Empty({ text, hint }: { text: string; hint?: string }) {

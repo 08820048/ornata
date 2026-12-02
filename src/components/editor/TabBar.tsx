@@ -241,7 +241,7 @@ function Tab({
         tab.kind === "graph"
           ? "graph.title"
           : tab.kind === "projects"
-            ? "projects.title"
+            ? "tasks.title"
             : "library.title",
       );
 

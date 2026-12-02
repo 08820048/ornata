@@ -25,7 +25,6 @@ import { handleVaultChanged } from "@/lib/vaultEvents";
 import { focusNextPane, focusPaneNumber } from "@/lib/panes";
 import { McpDialog } from "@/components/mcp/McpDialog";
 import { IssuePicker } from "@/components/projects/IssuePicker";
-import { TasksDialog } from "@/components/tasks/TasksDialog";
 import { TagsDialog } from "@/components/tasks/TagsDialog";
 import { UnusedAssetsDialog } from "@/components/assets/UnusedAssetsDialog";
 import { ImportDialog } from "@/components/import/ImportDialog";
@@ -314,7 +313,6 @@ export default function App() {
       <Suspense fallback={null}>
         {status === "ready" && <AppShell />}
         <CommandPalette />
-        {status === "ready" && <TasksDialog />}
         {status === "ready" && <IssuePicker />}
         {status === "ready" && <McpDialog />}
       {status === "ready" && <TagsDialog />}

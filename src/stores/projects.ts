@@ -1,33 +1,33 @@
 import { create } from "zustand";
 import { toast } from "sonner";
 import { ipc } from "@/lib/ipc";
+import { track } from "@/lib/usage";
 import type { ProjectSummary } from "@/lib/types";
 import { useVault } from "@/stores/vault";
 
-export type SidebarMode = "notes" | "projects";
+/** The tasks tab's scope for every note in the vault. */
+export const ALL_NOTES = "";
 
 /**
- * The project space: which folders are projects (the `.ornata-project` marker
- * on disk is the truth; this is a cached listing), which one is shown, and
- * whether the sidebar lists notes or projects. Mode and selection persist per
- * vault in localStorage, like the tab session.
+ * The tasks tab's scope and the project listing: which folders are projects
+ * (the `.ornata-project` marker on disk is the truth; this is a cached
+ * listing) and what the tab shows — every note's tasks (`ALL_NOTES`) or one
+ * project's. The scope persists per vault in localStorage, like the tab
+ * session.
  */
 interface ProjectsState {
   root: string;
   projects: ProjectSummary[];
-  selected: string | null;
-  sidebar: SidebarMode;
+  /** A project's folder, or `ALL_NOTES`. */
+  selected: string;
   /** An issue waiting for the user to pick its project (captured from a note outside any). */
   picker: { line: string; at: { x: number; y: number } } | null;
-  /** Switch to `root`'s saved mode/selection and reload the listing. */
+  /** Switch to `root`'s saved scope and reload the listing. */
   restore: (root: string) => void;
   load: () => Promise<void>;
-  setSidebar: (mode: SidebarMode) => void;
-  /** Show `rel` in the projects tab. */
+  /** Show the tasks tab with `rel`'s tasks (`ALL_NOTES` for every note's). */
   open: (rel: string) => void;
   mark: (rel: string, on: boolean) => Promise<void>;
-  /** Rename the project's folder (the marker moves with it). */
-  rename: (rel: string, name: string) => Promise<void>;
 }
 
 const key = (root: string) => `ornata.projects:${root}`;
@@ -37,7 +37,7 @@ function persist(state: ProjectsState) {
   try {
     localStorage.setItem(
       key(state.root),
-      JSON.stringify({ sidebar: state.sidebar, selected: state.selected }),
+      JSON.stringify({ selected: state.selected }),
     );
   } catch {
     // Storage full or unavailable: the layout just won't be remembered.
@@ -47,13 +47,12 @@ function persist(state: ProjectsState) {
 export const useProjects = create<ProjectsState>((set, get) => ({
   root: "",
   projects: [],
-  selected: null,
-  sidebar: "notes",
+  selected: ALL_NOTES,
   picker: null,
 
   restore: (root) => {
     if (root === get().root) return;
-    let saved: { sidebar?: SidebarMode; selected?: string | null } = {};
+    let saved: { selected?: string | null } = {};
     try {
       saved = JSON.parse(localStorage.getItem(key(root)) ?? "{}");
     } catch {
@@ -62,8 +61,7 @@ export const useProjects = create<ProjectsState>((set, get) => ({
     set({
       root,
       projects: [],
-      sidebar: saved.sidebar === "projects" ? "projects" : "notes",
-      selected: typeof saved.selected === "string" ? saved.selected : null,
+      selected: typeof saved.selected === "string" ? saved.selected : ALL_NOTES,
     });
     void get().load();
   },
@@ -74,20 +72,17 @@ export const useProjects = create<ProjectsState>((set, get) => ({
       const projects = await ipc.listProjects();
       if (get().root !== root) return;
       const { selected } = get();
-      // A renamed or unmarked project falls back to the first one.
-      const keep = projects.some((p) => p.rel === selected);
-      set({ projects, selected: keep ? selected : (projects[0]?.rel ?? null) });
+      // A renamed or unmarked project falls back to every note's tasks.
+      const keep = selected === ALL_NOTES || projects.some((p) => p.rel === selected);
+      set({ projects, selected: keep ? selected : ALL_NOTES });
     } catch {
       if (get().root === root) set({ projects: [] });
     }
   },
 
-  setSidebar: (sidebar) => {
-    set({ sidebar });
-    persist(get());
-  },
-
   open: (rel) => {
+    // Whether projects are worth their keep: how often one is looked at on its own.
+    if (rel !== ALL_NOTES) track("tasks_project");
     set({ selected: rel });
     persist(get());
     useVault.getState().setView({ type: "projects" });
@@ -101,17 +96,6 @@ export const useProjects = create<ProjectsState>((set, get) => ({
       return;
     }
     await get().load();
-    if (on) {
-      set({ sidebar: "projects" });
-      get().open(rel);
-    }
-  },
-
-  rename: async (rel, name) => {
-    const next = await useVault.getState().renameEntry(rel, name);
-    if (!next) return;
-    if (get().selected === rel) set({ selected: next });
-    persist(get());
-    await get().load();
+    if (on) get().open(rel);
   },
 }));

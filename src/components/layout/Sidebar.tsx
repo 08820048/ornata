@@ -12,16 +12,13 @@ import {
   IconTextScan2,
   IconX,
 } from "@tabler/icons-react";
-import { motion } from "motion/react";
-import { SPRING_LAYOUT } from "@/lib/ease";
 import { ActionSwapButton } from "@/components/motion/action-swap";
 import { flattenNotes } from "@/lib/tree";
 import { FileTree } from "@/components/tree/FileTree";
-import { ProjectsSidebar } from "@/components/projects/ProjectsSidebar";
 import { SearchPanel } from "@/components/search/SearchPanel";
 import { TraySection } from "@/components/layout/TraySection";
 import { useSearch } from "@/stores/search";
-import { useProjects, type SidebarMode } from "@/stores/projects";
+import { useProjects } from "@/stores/projects";
 import { useEffect } from "react";
 import { Tooltip } from "@/components/ui/Tooltip";
 import { useUi } from "@/stores/ui";
@@ -39,13 +36,11 @@ export function Sidebar() {
   const createNote = useVault((s) => s.createNote);
   const createFolder = useVault((s) => s.createFolder);
   const setPaletteOpen = useUi((s) => s.setPaletteOpen);
-  const setTasksOpen = useUi((s) => s.setTasksOpen);
   const setTagsOpen = useUi((s) => s.setTagsOpen);
   const treeSort = useVault((s) => s.treeSort);
   const setTreeSort = useVault((s) => s.setTreeSort);
   const root = useVault((s) => s.root);
   const vaultVersion = useVault((s) => s.vaultVersion);
-  const mode = useProjects((s) => s.sidebar);
   const searching = useSearch((s) => s.open);
   const t = useT();
 
@@ -100,147 +95,101 @@ export function Sidebar() {
               <QuickRow
                 icon={<IconListCheck size={14} stroke={1.75} />}
                 label={t("tasks.title")}
-                onClick={() => setTasksOpen(true)}
+                onClick={() => useProjects.getState().open(useProjects.getState().selected)}
               />
             </div>
-            <ModeSwitch mode={mode} />
           </div>
 
-          {mode === "projects" ? (
-            <ProjectsSidebar />
-          ) : (
-            <>
-              {pinned.length > 0 && (
-                <div className="px-2 pb-2">
-                  <div className="px-2 pb-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-faint">
-                    {t("pinned.title")}
-                  </div>
-                  {pinned.map((rel) => {
-                    const node = flattenNotes(tree).find((n) => n.rel === rel);
-                    return (
-                      <div
-                        key={rel}
-                        role="button"
-                        tabIndex={0}
-                        onClick={() => {
-                          const vault = useVault.getState();
-                          vault.expandTo(rel);
-                          vault.setView({ type: "note", note: vaultNote(rel) });
-                        }}
-                        onKeyDown={(event) => {
-                          if (event.key === "Enter") {
-                            const vault = useVault.getState();
-                            vault.expandTo(rel);
-                            vault.setView({ type: "note", note: vaultNote(rel) });
-                          }
-                        }}
-                        className="group flex w-full cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 text-left text-[13px] text-ink transition-colors duration-100 hover:bg-hover"
-                      >
-                        <IconPin size={12} stroke={2} className="shrink-0 text-faint" />
-                        <span className="min-w-0 flex-1 truncate">
-                          {node?.name ?? rel.replace(/\.md$/i, "")}
-                        </span>
-                        <button
-                          type="button"
-                          aria-label={t("pinned.remove")}
-                          onClick={(event) => {
-                            event.stopPropagation();
-                            void togglePin(rel);
-                          }}
-                          className="shrink-0 rounded p-0.5 text-faint opacity-0 transition-opacity duration-100 hover:text-ink group-hover:opacity-100"
-                        >
-                          <IconX size={12} stroke={2} />
-                        </button>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-
-              <TraySection />
-
-              <div className="flex items-center justify-between pl-4 pr-2 pb-1">
-                <span
-                  className="min-w-0 truncate text-[11px] font-semibold uppercase tracking-[0.08em] text-faint"
-                  title={name}
-                >
-                  {name || t("common.notes")}
-                </span>
-                <div className="flex items-center gap-0.5">
-                  <ActionSwapButton
-                    items={[
-                      { id: "name", label: t("tree.sortName"), icon: <IconSortAscendingLetters size={15} stroke={1.75} />, ariaLabel: t("tree.sortName") },
-                      { id: "modified", label: t("tree.sortModified"), icon: <IconClock size={14.5} stroke={1.75} />, ariaLabel: t("tree.sortModified") },
-                    ]}
-                    value={treeSort}
-                    onValueChange={(value) => setTreeSort(value as TreeSort)}
-                    variant="ghost"
-                    size="icon"
-                    className="h-7 w-7 rounded-md text-faint hover:text-muted"
-                  />
-                  <IconAction label={t("tags.title")} onClick={() => setTagsOpen(true)}>
-                    <IconHash size={14.5} stroke={1.75} />
-                  </IconAction>
-                  <IconAction
-                    label={t("common.newNote")}
-                    onClick={() => createNote(activeDir(useVault.getState()))}
-                  >
-                    <IconFilePlus size={14.5} stroke={1.75} />
-                  </IconAction>
-                  <IconAction
-                    label={t("common.newFolder")}
-                    onClick={() => createFolder("", t("common.untitled"))}
-                  >
-                    <IconFolderPlus size={14.5} stroke={1.75} />
-                  </IconAction>
-                </div>
+          {pinned.length > 0 && (
+            <div className="px-2 pb-2">
+              <div className="px-2 pb-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-faint">
+                {t("pinned.title")}
               </div>
-
-              <FileTree />
-            </>
+              {pinned.map((rel) => {
+                const node = flattenNotes(tree).find((n) => n.rel === rel);
+                return (
+                  <div
+                    key={rel}
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => {
+                      const vault = useVault.getState();
+                      vault.expandTo(rel);
+                      vault.setView({ type: "note", note: vaultNote(rel) });
+                    }}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter") {
+                        const vault = useVault.getState();
+                        vault.expandTo(rel);
+                        vault.setView({ type: "note", note: vaultNote(rel) });
+                      }
+                    }}
+                    className="group flex w-full cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 text-left text-[13px] text-ink transition-colors duration-100 hover:bg-hover"
+                  >
+                    <IconPin size={12} stroke={2} className="shrink-0 text-faint" />
+                    <span className="min-w-0 flex-1 truncate">
+                      {node?.name ?? rel.replace(/\.md$/i, "")}
+                    </span>
+                    <button
+                      type="button"
+                      aria-label={t("pinned.remove")}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        void togglePin(rel);
+                      }}
+                      className="shrink-0 rounded p-0.5 text-faint opacity-0 transition-opacity duration-100 hover:text-ink group-hover:opacity-100"
+                    >
+                      <IconX size={12} stroke={2} />
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
           )}
+
+          <TraySection />
+
+          <div className="flex items-center justify-between pl-4 pr-2 pb-1">
+            <span
+              className="min-w-0 truncate text-[11px] font-semibold uppercase tracking-[0.08em] text-faint"
+              title={name}
+            >
+              {name || t("common.notes")}
+            </span>
+            <div className="flex items-center gap-0.5">
+              <ActionSwapButton
+                items={[
+                  { id: "name", label: t("tree.sortName"), icon: <IconSortAscendingLetters size={15} stroke={1.75} />, ariaLabel: t("tree.sortName") },
+                  { id: "modified", label: t("tree.sortModified"), icon: <IconClock size={14.5} stroke={1.75} />, ariaLabel: t("tree.sortModified") },
+                ]}
+                value={treeSort}
+                onValueChange={(value) => setTreeSort(value as TreeSort)}
+                variant="ghost"
+                size="icon"
+                className="h-7 w-7 rounded-md text-faint hover:text-muted"
+              />
+              <IconAction label={t("tags.title")} onClick={() => setTagsOpen(true)}>
+                <IconHash size={14.5} stroke={1.75} />
+              </IconAction>
+              <IconAction
+                label={t("common.newNote")}
+                onClick={() => createNote(activeDir(useVault.getState()))}
+              >
+                <IconFilePlus size={14.5} stroke={1.75} />
+              </IconAction>
+              <IconAction
+                label={t("common.newFolder")}
+                onClick={() => createFolder("", t("common.untitled"))}
+              >
+                <IconFolderPlus size={14.5} stroke={1.75} />
+              </IconAction>
+            </div>
+          </div>
+
+          <FileTree />
         </>
       )}
     </aside>
-  );
-}
-
-/** Notes or projects in the sidebar. Picking projects also shows the projects tab. */
-function ModeSwitch({ mode }: { mode: SidebarMode }) {
-  const t = useT();
-  const pick = (next: SidebarMode) => {
-    useProjects.getState().setSidebar(next);
-    if (next === "projects") {
-      const { selected } = useProjects.getState();
-      if (selected) useProjects.getState().open(selected);
-    }
-  };
-  return (
-    <div role="tablist" className="mt-2 grid grid-cols-2 rounded-md bg-sunken p-0.5">
-      {(["notes", "projects"] as const).map((value) => (
-        <button
-          key={value}
-          type="button"
-          role="tab"
-          aria-selected={mode === value}
-          onClick={() => pick(value)}
-          className={cx(
-            "relative isolate rounded-[5px] py-[3px] text-[12px] transition-colors duration-100",
-            mode === value ? "text-ink" : "text-muted hover:text-ink",
-          )}
-        >
-          {mode === value && (
-            <motion.span
-              layoutId="sidebar-mode-active"
-              initial={false}
-              transition={SPRING_LAYOUT}
-              className="absolute inset-0 -z-10 rounded-[5px] bg-bg shadow-sm"
-            />
-          )}
-          {t(value === "notes" ? "common.notes" : "projects.title")}
-        </button>
-      ))}
-    </div>
   );
 }
 

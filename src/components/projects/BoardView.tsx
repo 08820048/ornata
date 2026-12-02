@@ -20,7 +20,7 @@ import { columnIssues, priorityRank } from "@/lib/issueOrder";
 import type { Issue, IssueStatus } from "@/lib/types";
 import { cx } from "@/lib/utils";
 import { useT } from "@/stores/locale";
-import { ClaimBadge, DoneBadge, PriorityIcon, STATUSES, StampLabel, StatusIcon, SubtaskProgress, openIssue, useIsCursor, usePeek, useStale } from "./issueIcons";
+import { ClaimBadge, DoneBadge, PriorityIcon, STATUSES, StampLabel, StatusIcon, SubtaskProgress, openIssue, PeekButton, useIsCursor, useStale } from "./issueIcons";
 
 const keyOf = (issue: Issue) => `${issue.rel}:${issue.line}`;
 
@@ -46,8 +46,8 @@ export function BoardView({
   onStatus: (issue: Issue, status: IssueStatus) => void;
   /** Drop a card next to another one of the same column and note: reorder the lines. */
   onMove: (issue: Issue, target: Issue, after: boolean) => void;
-  /** Create a task with `text` in `status`; resolves true when it was written. */
-  onAdd: (status: IssueStatus, text: string) => Promise<boolean>;
+  /** Create a task with `text` in `status`; resolves true when it was written. None: no "+". */
+  onAdd?: (status: IssueStatus, text: string) => Promise<boolean>;
   /** Right-click on a card: the same menu the list rows have. */
   onMenu: (issue: Issue, at: { x: number; y: number }) => void;
   /** The column showing its new-card field, if any (the "+" or the `c` key). */
@@ -127,7 +127,7 @@ function Column({
   active: boolean;
   /** The card or column the drag is over. */
   overId: string | null;
-  onAdd: (status: IssueStatus, text: string) => Promise<boolean>;
+  onAdd?: (status: IssueStatus, text: string) => Promise<boolean>;
   onMenu: (issue: Issue, at: { x: number; y: number }) => void;
   adding: boolean;
   onAdding: (on: boolean) => void;
@@ -146,6 +146,7 @@ function Column({
         <StatusIcon status={status} size={14} />
         <span>{t(`projects.status.${status}`)}</span>
         <span className="tabular-nums text-faint">{issues.length}</span>
+        {onAdd && (
         <button
           type="button"
           aria-label={t("projects.addTo", { status: t(`projects.status.${status}`) })}
@@ -155,9 +156,10 @@ function Column({
         >
           <IconPlus size={14} stroke={1.75} />
         </button>
+        )}
       </header>
       <div className="flex flex-col gap-1.5">
-        {adding && (
+        {adding && onAdd && (
           <NewCard
             onSubmit={(text) => onAdd(status, text)}
             onClose={() => onAdding(false)}
@@ -207,7 +209,6 @@ function DraggableCard({
 function Card({ issue, overlay }: { issue: Issue; overlay?: boolean }) {
   const stale = useStale(issue);
   const here = useIsCursor(issue) && !overlay;
-  const peek = usePeek();
   const closed = issue.status === "done" || issue.status === "canceled";
   const parts = parseInline(issue.title, issue.rel);
   // Tasks.md / Backlog.md only hold lines added without a plan; their name says nothing about the task.
@@ -216,15 +217,15 @@ function Card({ issue, overlay }: { issue: Issue; overlay?: boolean }) {
   return (
     <div
       data-issue-key={overlay ? undefined : keyOf(issue)}
-      onClick={() => peek(issue)}
-      onDoubleClick={() => openIssue(issue)}
+      onClick={() => openIssue(issue)}
       className={cx(
-        "min-w-0 cursor-pointer overflow-hidden rounded-md border border-line-soft bg-bg px-2.5 py-2 transition-colors duration-100 hover:border-line",
+        "group relative min-w-0 cursor-pointer overflow-hidden rounded-md border border-line-soft bg-bg px-2.5 py-2 transition-colors duration-100 hover:border-line",
         overlay && "shadow-lg shadow-black/10",
         stale && "opacity-60",
         here && "issue-cursor",
       )}
     >
+      {!overlay && <PeekButton issue={issue} className="absolute right-1 top-1 bg-bg" />}
       <div
         className={cx(
           "line-clamp-4 text-[13px] leading-[1.45] [overflow-wrap:anywhere]",

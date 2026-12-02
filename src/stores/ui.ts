@@ -24,7 +24,6 @@ interface UiState {
   mcpOpen: boolean;
   /** The palette was opened to pick a note for a new pane. */
   paletteAside: boolean;
-  tasksOpen: boolean;
   tagsOpen: boolean;
   saveTemplateOpen: boolean;
   unusedAssetsOpen: boolean;
@@ -55,7 +54,6 @@ interface UiState {
   paletteQuery: string;
   openPaletteWith: (query: string) => void;
   openPaletteAside: () => void;
-  setTasksOpen: (open: boolean) => void;
   setTagsOpen: (open: boolean) => void;
   setSaveTemplateOpen: (open: boolean) => void;
   setUnusedAssetsOpen: (open: boolean) => void;
@@ -77,7 +75,6 @@ export const useUi = create<UiState>((set, get) => ({
   openPaletteWith: (paletteQuery) => set({ paletteQuery, paletteOpen: true, paletteAside: false }),
   paletteAside: false,
   mcpOpen: false,
-  tasksOpen: false,
   tagsOpen: false,
   saveTemplateOpen: false,
   unusedAssetsOpen: false,
@@ -108,7 +105,6 @@ export const useUi = create<UiState>((set, get) => ({
     set({ paletteOpen, paletteAside: false });
   },
   openPaletteAside: () => set({ paletteOpen: true, paletteAside: true }),
-  setTasksOpen: (tasksOpen) => set({ tasksOpen }),
   setTagsOpen: (tagsOpen) => set({ tagsOpen }),
   setSaveTemplateOpen: (saveTemplateOpen) => set({ saveTemplateOpen }),
   setUnusedAssetsOpen: (unusedAssetsOpen) => set({ unusedAssetsOpen }),

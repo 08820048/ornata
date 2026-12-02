@@ -16,7 +16,6 @@ import {
   IconTextScan2,
   IconSparkles,
   IconLayoutGrid,
-  IconLayoutKanban,
   IconTopologyStar3,
 } from "@tabler/icons-react";
 import type { Icon as TablerIcon } from "@tabler/icons-react";
@@ -165,12 +164,9 @@ export function CommandPalette() {
       },
       {
         id: "projects",
-        label: t("projects.open"),
-        icon: IconLayoutKanban,
-        run: () => {
-          useProjects.getState().setSidebar("projects");
-          useVault.getState().setView({ type: "projects" });
-        },
+        label: t("tasks.title"),
+        icon: IconListCheck,
+        run: () => useProjects.getState().open(useProjects.getState().selected),
       },
       {
         id: "whats-new",
@@ -211,12 +207,6 @@ export function CommandPalette() {
         shortcut: keyLabel("⌘O"),
         icon: IconFolderOpen,
         run: () => vault.chooseExternalNotes(),
-      },
-      {
-        id: "open-tasks",
-        label: t("tasks.title"),
-        icon: IconListCheck,
-        run: () => useUi.getState().setTasksOpen(true),
       },
       {
         id: "reveal-vault",

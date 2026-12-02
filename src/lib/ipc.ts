@@ -23,7 +23,6 @@ import type {
   NoteHead,
   TagCount,
   UnusedAsset,
-  OpenTask,
   Issue,
   IssuePriority,
   IssueStatus,
@@ -163,16 +162,11 @@ export const ipc = {
     href: string,
   ) => call<void>("link_mention", { rel, line, text, target, href }),
 
-  openTasks: () => call<OpenTask[]>("open_tasks"),
-
-  completeTask: (rel: string, line: number, text: string) =>
-    call<void>("complete_task", { rel, line, text }),
-
-  reopenTask: (rel: string, line: number, text: string) =>
-    call<void>("reopen_task", { rel, line, text }),
 
   listProjects: () => call<ProjectSummary[]>("list_projects"),
   projectIssues: (rel: string) => call<Issue[]>("project_issues", { rel }),
+  /** Every task line in the vault (the tasks tab's "All notes"). */
+  vaultIssues: () => call<Issue[]>("vault_issues"),
   setProject: (rel: string, on: boolean) => call<void>("set_project", { rel, on }),
   setIssuePriority: (rel: string, line: number, text: string, priority: IssuePriority | null) =>
     call<void>("set_issue_priority", { rel, line, text, priority }),

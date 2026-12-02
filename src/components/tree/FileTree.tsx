@@ -21,6 +21,7 @@ import {
   IconPin,
   IconTrash,
   IconLayoutKanban,
+  IconListCheck,
   IconFolderSymlink,
 } from "@tabler/icons-react";
 import { AnimatePresence, motion } from "motion/react";
@@ -239,6 +240,9 @@ export function FileTree() {
             if (rel) setRenaming(rel);
           },
         },
+        ...(isProject(node.rel)
+          ? [{ label: t("projects.showTasks"), icon: IconListCheck, onSelect: () => useProjects.getState().open(node.rel) }]
+          : []),
         {
           label: isProject(node.rel) ? t("projects.unmark") : t("projects.mark"),
           icon: IconLayoutKanban,
@@ -361,6 +365,8 @@ function Row({ node, depth }: { node: TreeNode; depth: number }) {
     view.note.rel === node.rel;
   const isRenaming = api?.renaming === node.rel;
   const isSelected = api?.selected.has(node.rel) ?? false;
+  // A project is a marked folder: a small board icon opens its tasks.
+  const project = useProjects((s) => isFolder && s.projects.some((p) => p.rel === node.rel));
   const targetDir = isFolder ? node.rel : parentDir(node.rel);
   const invalidTarget = Boolean(api?.dragged.some((rel) => relIsUnder(targetDir, rel)));
   const {
@@ -522,6 +528,23 @@ function Row({ node, depth }: { node: TreeNode; depth: number }) {
           <span className={cx("truncate", isFolder && "font-medium")} title={node.name}>
             {node.name}
           </span>
+        )}
+        {project && !isRenaming && (
+          <button
+            type="button"
+            aria-label={t("projects.showTasks")}
+            title={t("projects.showTasks")}
+            onClick={(event) => {
+              event.stopPropagation();
+              useProjects.getState().open(node.rel);
+            }}
+            className={cx(
+              "ml-auto grid h-5 w-5 shrink-0 place-items-center rounded transition-colors duration-100",
+              isSelected ? "text-invert-ink/70" : "text-faint hover:bg-hover hover:text-ink",
+            )}
+          >
+            <IconLayoutKanban size={13} stroke={1.75} />
+          </button>
         )}
       </div>
 

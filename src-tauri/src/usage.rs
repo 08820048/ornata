@@ -39,6 +39,7 @@ pub const FEATURES: &[&str] = &[
     "issue_promote",
     "issue_brief",
     "tray",
+    "tasks_project",
 ];
 
 /// `event` names: short, lower-case, no room for anything personal.

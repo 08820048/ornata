@@ -39,10 +39,10 @@ export const SHORTCUTS = {
 /** Single keys of the projects tab (`ProjectsView`), shown in the bar there. */
 export const PROJECT_KEYS = {
   move: { keys: ["J", "K"], label: "projects.key.move" },
-  status: { keys: ["Space"], label: "projects.key.status" },
+  open: { keys: ["↵"], label: "projects.key.open" },
+  peek: { keys: ["Space"], label: "projects.key.peek" },
+  status: { keys: ["X"], label: "projects.key.status" },
   priority: { keys: ["1–4"], label: "projects.key.priority" },
-  peek: { keys: ["↵"], label: "projects.key.peek" },
-  open: { keys: ["O"], label: "projects.key.open" },
   add: { keys: ["C"], label: "projects.key.add" },
 } satisfies Record<string, Shortcut>;
 
@@ -67,10 +67,10 @@ const BAR: Record<BarContext, Shortcut[]> = {
   ],
   projects: [
     PROJECT_KEYS.move,
+    PROJECT_KEYS.open,
+    PROJECT_KEYS.peek,
     PROJECT_KEYS.status,
     PROJECT_KEYS.priority,
-    PROJECT_KEYS.peek,
-    PROJECT_KEYS.open,
     PROJECT_KEYS.add,
     SHORTCUTS.palette,
     SHORTCUTS.sidebar,

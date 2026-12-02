@@ -97,8 +97,8 @@ export const WORKFLOW: DocSection[] = [
           </Li>
           <Li>
             <strong className="font-medium text-foreground">Tasks:</strong> any <Code>- [ ]</Code> line (or{" "}
-            <Code>*</Code> and a space) is a task. The Tasks row in the sidebar lists every open task in the vault,
-            grouped by note; tick one there and it is done in its note.
+            <Code>*</Code> and a space) is a task. Tasks in the sidebar opens the Tasks tab, with every task in the
+            vault (see below).
           </Li>
           <Li>
             <strong className="font-medium text-foreground">Templates:</strong> from the palette, save a note as a
@@ -110,16 +110,19 @@ export const WORKFLOW: DocSection[] = [
   },
   {
     id: "projects",
-    title: "Projects and issues",
+    title: "Tasks and projects",
     lead: "The tasks in your notes, on a board.",
     body: (
       <>
         <Ul>
           <Li>
-            <strong className="font-medium text-foreground">Make a project:</strong> right-click a folder and choose
-            Set as project. Its notes&apos; task lines become issues; nothing is stored anywhere but your Markdown. Switch
-            the sidebar between <em>Notes</em> and <em>Projects</em> at the top, and open the Projects tab for the list or
-            the board.
+            <strong className="font-medium text-foreground">The Tasks tab</strong> (Tasks in the sidebar, or <Kbd>⌘K</Kbd> → Tasks) lists every task
+            line in your notes, grouped by note, or shows them on a board. Nothing is stored anywhere but your Markdown.
+          </Li>
+          <Li>
+            <strong className="font-medium text-foreground">Projects:</strong> right-click a folder and choose Set as project to see its tasks on their own.
+            It gets a small board icon in the sidebar that opens them; the title at the top of the Tasks tab switches
+            between All notes and each project.
           </Li>
           <Li>
             <strong className="font-medium text-foreground">Statuses:</strong> <Code>[ ]</Code> todo, <Code>[/]</Code> in
@@ -133,20 +136,22 @@ export const WORKFLOW: DocSection[] = [
           </Li>
           <Li>
             <strong className="font-medium text-foreground">The board:</strong> drag a card to change its status, click a
-            status to cycle it, right-click a card or row for any status or priority, and use + on a column to add a task
-            straight into it (it goes into the project&apos;s <Code>Tasks.md</Code>). Drop a card onto another card in the same column and note to reorder: its line moves in the file. Right-click a project in the sidebar to rename or remove it.
+            status to cycle it, right-click a card or row for any status or priority, and, in a project, use + on a column
+            to add a task straight into it (it goes into the project&apos;s <Code>Tasks.md</Code>). Drop a card onto
+            another card in the same column and note to reorder: its line moves in the file. Click a task to open its
+            note at that line.
           </Li>
           <Li>
-            <strong className="font-medium text-foreground">Side panel:</strong> click a card or row (or press <Kbd>↵</Kbd>) and the part of the note
-            around the task slides in on the right, as Markdown you can edit; it saves as you pause. If the note changed
-            meanwhile — you in the editor, an agent — it says so and offers to reload instead of overwriting. Double-click
-            or press <Kbd>O</Kbd> to open the note itself. A task with tasks nested under it shows how many of them are
-            done.
+            <strong className="font-medium text-foreground">Side panel:</strong> press <Kbd>Space</Kbd> (or the panel button that shows when you point at
+            a task) and the part of the note around the task slides in on the right, as Markdown you can edit; it saves
+            as you pause. If the note changed meanwhile — you in the editor, an agent — it says so and offers to reload
+            instead of overwriting. A task with tasks nested under it shows how many of them are done.
           </Li>
           <Li>
             <strong className="font-medium text-foreground">Keyboard:</strong> <Kbd>J</Kbd> / <Kbd>K</Kbd> move, <Kbd>H</Kbd> / <Kbd>L</Kbd> change column
-            on the board, <Kbd>Space</Kbd> steps the status, <Kbd>1</Kbd>–<Kbd>4</Kbd> set the priority (<Kbd>0</Kbd>{" "}
-            clears it), <Kbd>C</Kbd> adds a task, <Kbd>Esc</Kbd> closes the panel. The bar at the bottom lists them.
+            on the board, <Kbd>↵</Kbd> opens the note, <Kbd>Space</Kbd> shows the side panel, <Kbd>X</Kbd> steps the
+            status, <Kbd>1</Kbd>–<Kbd>4</Kbd> set the priority (<Kbd>0</Kbd> clears it), <Kbd>C</Kbd> adds a task,{" "}
+            <Kbd>Esc</Kbd> closes the panel. The bar at the bottom lists them.
           </Li>
           <Li>
             <strong className="font-medium text-foreground">Typing details:</strong> in a task line, <Code>!h</Code> offers <Code>!high</Code> and{" "}
@@ -154,14 +159,13 @@ export const WORKFLOW: DocSection[] = [
             <Kbd>Tab</Kbd> to take it. The line keeps the plain form (<Code>@2026-12-04</Code>).
           </Li>
           <Li>
-            <strong className="font-medium text-foreground">Capture:</strong> select text in any note and choose Create
-            issue, or right-click an issue and choose Turn into issue page to give it its own note in the
-            project&apos;s <Code>issues/</Code> folder.
+            <strong className="font-medium text-foreground">Capture:</strong> select text in any note and choose Create task, or right-click a task and
+            choose Give it its own page to make it a note in the project&apos;s <Code>issues/</Code> folder.
           </Li>
           <Li>
             <strong className="font-medium text-foreground">Agents:</strong> with read &amp; write access, an agent can list
-            projects and issues, ask for the next issue, claim one, change status or priority, add decision notes and add
-            issues. A claimed issue shows the agent&apos;s own logo; when the agent marks it done, the card keeps a badge
+            projects and tasks, ask for the next one, claim one, change status or priority, add decision notes and add
+            tasks (its tools call them issues). A claimed task shows the agent&apos;s own logo; when the agent marks it done, the card keeps a badge
             saying who finished it — click it to see what the agent changed in your notes while it worked on the task.
             A claim whose agent has gone (no longer connected, the note untouched for an hour) fades and says
             Unattended; click it to put the task back in To do.
