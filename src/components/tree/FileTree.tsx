@@ -45,6 +45,7 @@ import { cx, isMac, parentDir } from "@/lib/utils";
 import { relIsUnder } from "@/lib/noteRef";
 import { MoveDialog } from "@/components/library/MoveDialog";
 import { AgentTouch } from "@/components/mcp/AgentTouch";
+import { useReview } from "@/stores/review";
 import { modKey, type Pick, useTreeSelection } from "./useTreeSelection";
 import { useVault } from "@/stores/vault";
 import {
@@ -530,6 +531,7 @@ function Row({ node, depth }: { node: TreeNode; depth: number }) {
             {node.name}
           </span>
         )}
+        {!isRenaming && <ReviewDot rel={node.rel} folder={isFolder} />}
         {!isFolder && !isRenaming && <AgentTouch rel={node.rel} className={cx("ml-auto pl-1.5", isSelected && "text-invert-ink/70")} />}
         {project && !isRenaming && (
           <button
@@ -576,6 +578,20 @@ function Row({ node, depth }: { node: TreeNode; depth: number }) {
       </AnimatePresence>
     </>
   );
+}
+
+/**
+ * A note an agent changed that you haven't opened since (`stores/review.ts`),
+ * or a folder holding one: a small dot after the name.
+ */
+function ReviewDot({ rel, folder }: { rel: string; folder: boolean }) {
+  const t = useT();
+  const pending = useReview((s) =>
+    folder ? Object.keys(s.pending).some((p) => p.startsWith(`${rel}/`)) : s.pending[rel] ?? null,
+  );
+  if (!pending) return null;
+  const label = pending === true ? t("review.folder") : t("review.note", { who: pending.agent });
+  return <span title={label} aria-label={label} className="ml-1.5 size-1.5 shrink-0 rounded-full bg-ink/60" />;
 }
 
 function RenameInput({ node }: { node: TreeNode }) {

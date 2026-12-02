@@ -30,6 +30,7 @@ import { UnusedAssetsDialog } from "@/components/assets/UnusedAssetsDialog";
 import { ImportDialog } from "@/components/import/ImportDialog";
 import { WhatsNewDialog } from "@/components/whatsNew/WhatsNewDialog";
 import { AgentActivityWindow } from "@/components/mcp/AgentActivityWindow";
+import { useReview } from "@/stores/review";
 import { releaseNotes, takeWhatsNew } from "@/lib/whatsNew";
 import packageInfo from "../package.json";
 
@@ -52,6 +53,16 @@ export default function App() {
   const t = useT();
 
   useSettingsBridge();
+
+  // "For your review": what agents changed since you last looked, per vault;
+  // opening a note counts as looking at it.
+  const shownRel = useVault((s) => (s.view?.type === "note" && s.view.note.kind === "vault" ? s.view.note.rel : null));
+  useEffect(() => {
+    if (status === "ready" && root) void useReview.getState().load(root);
+  }, [status, root]);
+  useEffect(() => {
+    if (shownRel) useReview.getState().markSeen(shownRel);
+  }, [shownRel]);
 
   // After an update, once the vault is open, show what changed since the
   // version this machine last ran.

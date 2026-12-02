@@ -268,6 +268,13 @@ pub async fn agent_activity(state: State<'_, AppState>, limit: usize) -> AppResu
     off_main(move || Ok(crate::agent_activity::recent(&root, limit))).await
 }
 
+/// The latest agent write to each note after `since` (ms), newest first.
+#[tauri::command]
+pub async fn agent_writes_since(state: State<'_, AppState>, since: i64) -> AppResult<Vec<crate::agent_activity::NoteWrite>> {
+    let root = state.root()?;
+    off_main(move || Ok(crate::agent_activity::writes_since(&root, since))).await
+}
+
 /// One agent write's note before and after.
 #[tauri::command]
 pub async fn agent_write_change(

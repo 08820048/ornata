@@ -10,6 +10,7 @@ import { ipc } from "@/lib/ipc";
 import { track } from "@/lib/usage";
 import { cx } from "@/lib/utils";
 import { useAgentActivity } from "@/stores/agentActivity";
+import { useReview } from "@/stores/review";
 import { useT } from "@/stores/locale";
 import { agentLabel } from "./agentLabel";
 
@@ -31,6 +32,8 @@ export function AgentActivityWindow() {
   const open = useAgentActivity((s) => s.windowOpen);
   const seq = useAgentActivity((s) => s.seq);
   const follow = useAgentActivity((s) => s.follow);
+  const pending = useReview((s) => s.pending);
+  const waiting = useMemo(() => Object.entries(pending).sort((a, b) => b[1].at - a[1].at), [pending]);
   const [events, setEvents] = useState<AgentEvent[] | null>(null);
   const [diff, setDiff] = useState<ChangeMark | null>(null);
 
@@ -102,6 +105,44 @@ export function AgentActivityWindow() {
             </label>
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto px-3 py-2">
+            {waiting.length > 0 && (
+              <section className="mb-3 rounded-lg bg-sunken/60 px-2 py-2">
+                <div className="flex items-center gap-2 px-1.5 pb-1">
+                  <span className="min-w-0 flex-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-muted" title={t("review.hint")}>
+                    {t("review.title")} · {waiting.length}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => useReview.getState().markAllSeen()}
+                    className="shrink-0 rounded px-1.5 py-0.5 text-[11px] text-muted transition-colors duration-100 hover:bg-hover hover:text-ink"
+                  >
+                    {t("review.allSeen")}
+                  </button>
+                </div>
+                <ul>
+                  {waiting.map(([rel, review]) => (
+                    <li key={rel}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          openNoteAt(rel, rel);
+                          close();
+                        }}
+                        title={rel}
+                        className="flex w-full items-center gap-2.5 rounded-md px-1.5 py-1 text-left text-[12.5px] text-ink transition-colors duration-100 hover:bg-hover"
+                      >
+                        <span className="size-1.5 shrink-0 rounded-full bg-ink/60" />
+                        <span className="min-w-0 flex-1 truncate">{noteName(rel)}</span>
+                        <span className="shrink-0 text-muted">
+                          <AgentMark name={review.agent} size={12} />
+                        </span>
+                        <span className="w-10 shrink-0 text-right text-[10.5px] tabular-nums text-faint">{clock(review.at)}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
             {events?.length === 0 && <p className="px-3 py-10 text-center text-[12.5px] text-faint">{t("activity.empty")}</p>}
             {days.map(({ day, segments }) => (
               <section key={day} className="mb-2">

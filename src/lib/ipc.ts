@@ -104,6 +104,9 @@ export const ipc = {
   /** One agent write's note before and after; null where history was pruned. */
   agentWriteChange: (rel: string, before: number | null, at: number) =>
     call<[string | null, string | null]>("agent_write_change", { rel, before, at }),
+  /** The latest agent write to each note after `since` (ms), newest first. */
+  agentWritesSince: (since: number) =>
+    call<{ rel: string; agent: string; at: number }[]>("agent_writes_since", { since }),
   /** The agent that wrote `rel` in the last two minutes, if any. */
   recentAgentWrite: (rel: string) => call<string | null>("recent_agent_write", { rel }),
   createNote: (dir: string, title: string) =>

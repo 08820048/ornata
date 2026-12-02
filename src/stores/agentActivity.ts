@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { create } from "zustand";
 import { actionOf, eventRel, newerThan, updatePresence, type AgentEvent, type Presence } from "@/lib/agentActivity";
 import { vaultNote } from "@/lib/noteRef";
+import { useReview } from "@/stores/review";
 import { useVault } from "@/stores/vault";
 import { ipc } from "@/lib/ipc";
 
@@ -123,8 +124,15 @@ export const useAgentActivity = create<AgentActivityState>((set, get) => ({
             }
           : {}),
       });
+      // New writes wait for a look — except in the note you have in front of you.
+      const writes = fresh.flatMap((event) => (event.kind === "write" ? [event] : []));
+      useReview.getState().noteWrites(writes);
+      const vaultView = useVault.getState().view;
+      const inFront = vaultView?.type === "note" && vaultView.note.kind === "vault" ? vaultView.note.rel : null;
+      if (inFront && writes.some((write) => write.rel === inFront)) useReview.getState().markSeen(inFront);
+
       // Following: the note the agent just changed comes up.
-      const edited = [...fresh].reverse().find((event) => event.kind === "write");
+      const edited = writes[writes.length - 1];
       if (get().follow && edited?.kind === "write") {
         const vault = useVault.getState();
         const shown = vault.view?.type === "note" && vault.view.note.kind === "vault" ? vault.view.note.rel : null;

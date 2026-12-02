@@ -50,6 +50,31 @@ pub fn recent(root: &Path, limit: usize) -> Vec<Event> {
     events
 }
 
+/// The latest agent write to each note after `since_ms`, newest first: what
+/// the "for your review" list starts from when a vault opens (agents on stdio
+/// may have written while the app was closed).
+#[derive(Debug, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct NoteWrite {
+    pub rel: String,
+    pub agent: String,
+    pub at: i64,
+}
+
+pub fn writes_since(root: &Path, since_ms: i64) -> Vec<NoteWrite> {
+    let mut latest: std::collections::HashMap<String, NoteWrite> = std::collections::HashMap::new();
+    for event in read_events(root) {
+        if let Event::Write { at, agent, rel, .. } = event {
+            if at > since_ms {
+                latest.insert(rel.clone(), NoteWrite { rel, agent, at });
+            }
+        }
+    }
+    let mut out: Vec<NoteWrite> = latest.into_values().collect();
+    out.sort_by_key(|w| std::cmp::Reverse(w.at));
+    out
+}
+
 /// One write's note before and after (`before`: the snapshot it replaced).
 pub fn write_change(root: &Path, rel: &str, before: Option<i64>, at: i64) -> AppResult<(Option<String>, Option<String>)> {
     texts(root, &Touched { rel: rel.to_string(), before, last_write: at })
@@ -103,6 +128,23 @@ mod tests {
         let by: Vec<_> = snapshots.iter().map(|s| s.agent.as_deref()).collect();
         assert!(by.contains(&Some("claude-code")));
         assert_eq!(by.iter().filter(|a| a.is_some()).count(), 1);
+    }
+
+    #[test]
+    fn the_latest_write_per_note_since_a_time() {
+        use crate::notes::{create_note, write_note_forced_snapshot};
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        ensure_layout(root).unwrap();
+        let a = create_note(root, "", "A").unwrap();
+        let b = create_note(root, "", "B").unwrap();
+        as_agent("codex", || write_note_forced_snapshot(root, &a, "1")).unwrap();
+        as_agent("claude-code", || write_note_forced_snapshot(root, &a, "2")).unwrap();
+        as_agent("codex", || write_note_forced_snapshot(root, &b, "3")).unwrap();
+        let writes = writes_since(root, 0);
+        assert_eq!(writes.len(), 2);
+        assert_eq!(writes.iter().find(|w| w.rel == a).unwrap().agent, "claude-code");
+        assert!(writes_since(root, i64::MAX).is_empty());
     }
 
     #[test]

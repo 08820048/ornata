@@ -248,7 +248,8 @@ export const WORKFLOW: DocSection[] = [
             say it with <Code>set_status</Code>) or, when it hasn&apos;t said, its last move in italics —{" "}
             <em>claude-code edited Weekly</em>. Click it to go to that note. A note an agent is reading or changing carries
             its logo in the sidebar, on its tab and above the note; turn on Follow agents (in the activity window, or{" "}
-            <Kbd>⌘K</Kbd>) and each note it edits opens as it edits it. The list icon next to it, or{" "}
+            <Kbd>⌘K</Kbd>) and each note it edits opens as it edits it. Notes an agent changed that you haven&apos;t
+            opened since get a dot in the sidebar, and the activity window lists them first, under For your review. The list icon next to it, or{" "}
             <Kbd>⌘K</Kbd> → Agent activity, shows everything agents did in this vault, by day and by stretch of work, with
             how long each took: reads, edits, claims, moves, and calls that were refused. An edit opens as a diff.
           </Li>
