@@ -18,8 +18,8 @@ export default function Home() {
       <Nav />
       <main>
         <Hero />
-        <FeaturesBento />
         <AgentBridge />
+        <FeaturesBento />
         <Faq locale="zh" />
       </main>
       <Footer />

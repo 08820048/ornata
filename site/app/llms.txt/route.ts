@@ -8,7 +8,7 @@ export const dynamic = "force-static";
 export function GET() {
   const body = `# Ornata
 
-> Ornata is a free, local-first Markdown notes app for macOS and Windows. Notes are plain .md files in a folder you own — no account, no proprietary database — and an MCP server and command line so the AI agents you already use can work on the vault, only as far as you allow.
+> Ornata is a free, local-first Markdown notes app for macOS and Windows that you share with your AI agents: through an MCP server and a command line, the agents you already use work in your notes only as far as you allow, and you can see what they changed. Notes are plain .md files in a folder you own — no account, no proprietary database, no built-in model.
 
 Ornata is built on the principle that notes should outlive the app: plain Markdown files, real folders, and frontmatter preserved verbatim. The vault can be opened in Finder or File Explorer, edited in any text editor, and shared with tools like Obsidian and git.
 

@@ -13,9 +13,9 @@ export function Nav() {
   const locale = useLocale();
   const href = useHref();
   const links = [
+    { label: copy.agents, href: href("/#mcp"), key: "/#mcp" },
     { label: copy.why, href: href("/#principles"), key: "/#principles" },
     { label: copy.inside, href: href("/#features"), key: "/#features" },
-    { label: copy.agents, href: href("/#mcp"), key: "/#mcp" },
     { label: copy.docs, href: href("/docs"), key: "/docs" },
     { label: copy.updates, href: href("/updates"), key: "/updates" },
   ];
@@ -47,7 +47,7 @@ export function Nav() {
             const active =
               link.key === "/updates" || link.key === "/docs"
                 ? here === link.key
-                : here === "/" && link.key === "/#principles";
+                : here === "/" && link.key === "/#mcp";
             return (
               <a
                 key={link.key}

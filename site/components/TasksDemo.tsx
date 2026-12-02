@@ -60,7 +60,7 @@ export function TasksDemo() {
     <div ref={ref} className="surface overflow-hidden rounded-[18px] bg-paper p-2">
       <div className="flex h-9 items-center justify-between px-3">
         <span className="font-mono text-[9px] uppercase tracking-[0.13em] text-faint">
-          Open Tasks
+          Tasks
         </span>
         <span className="flex gap-1.5">
           <span className="size-1.5 rounded-full bg-foreground/18" />

@@ -22,6 +22,7 @@ import {
   Palette as PaletteIcon,
   Pin,
   Plug,
+  ScanText,
   Search,
   Settings,
   Share2,
@@ -103,11 +104,8 @@ function Sidebar({ active }: { active: string | null }) {
         <div className="mt-1.5 flex flex-col gap-px">
           <QuickRow icon={CalendarDays} label="New daily note" keys="⌘J" />
           <QuickRow icon={LayoutGrid} label="Library" />
+          <QuickRow icon={ScanText} label="Search all notes" keys="⌘⇧K" />
           <QuickRow icon={ListChecks} label="Tasks" />
-        </div>
-        <div className="mt-2 grid grid-cols-2 rounded-md bg-sunken p-0.5 text-[12px]">
-          <span className="rounded-[5px] bg-background py-[3px] text-center text-foreground shadow-sm">Notes</span>
-          <span className="py-[3px] text-center text-muted-foreground">Projects</span>
         </div>
       </div>
       <div className="px-4 pb-2">
