@@ -27,14 +27,14 @@ The same installers, with checksums, are attached to each version on [GitHub Rel
 
 - **WYSIWYG markdown editor** — write in a rich editor, saved as clean markdown on disk
 - **Folders & subfolders** — organize notes in real, Finder-visible folders; drag to move, or select several (⌘/⇧-click) to move or trash at once
-- **Library** — browse the vault as cards: folders that show the notes inside them, and notes as miniatures of how they begin
+- **Library** — browse the vault as cards: folders that show the notes inside them, and notes as miniatures of how they begin; drag a card onto a folder to move it
 - **⌘K command palette** — jump to any note or folder instantly
-- **Instant search** — title + content, ranked, in milliseconds; a search panel (⌘⇧K) lists every matching line by note, narrowed by folder or tag
+- **Instant search** — title + content, ranked, in milliseconds; a search panel (⌘⇧K) lists every matching line by note, narrowed by folder or tag or by `$` filters (`$updated:7d`, `$task`, `$words:>500`), and searches can be kept
 - **Quiet UI, your theme** — light, dark, or follow the system, with a colour scheme for each (Default, Paper, Paper Textured; Default, Basalt Bedrock, Tokyo Techno, Early Ember, Neon Noir), switchable from the status bar; one accent per theme for links, checked tasks, and the caret
 - **Portable vault** — plain files, no IDs, no frontmatter, no lock-in
 - **Import from another app** — ⌘K → "Import from another app…" finds your Obsidian vaults, Logseq graphs and iA Writer folder (or any folder of Markdown, e.g. Typora's) and copies them into a new folder, with `[[wiki]]` links, embeds and images converted; the originals are not changed
-- **Split view** — up to four notes side by side, each with its own header; drag the dividers to resize
-- **Projects and a board** — mark a folder as a project and the tasks in its notes become issues, on a list or a board; statuses, priority and dates live on the task line, and agents can claim and finish issues
+- **Split view** — up to four notes side by side, each with its own header; drag the dividers to resize; set tabs aside on a tray and put them back where they were
+- **Projects and a board** — mark a folder as a project and the tasks in its notes become issues, on a list or a board; statuses, priority and dates live on the task line (`!h` and `@fri` complete with Tab); a side panel edits a task's section in place, the whole view works from the keyboard, and agents can claim and finish issues — then show you what they changed
 - **Works with any AI agent** — an MCP server and a command line, with access you set per vault (see below)
 
 ---
@@ -46,7 +46,7 @@ Pick any folder on disk as your vault:
 ```
 <vault>/
 ├── notes/          plain .md files — filename is the title, folders are real folders
-└── .ornata/        app data: pasted images, note history, templates
+└── .ornata/        app data: pasted images, note history, templates, a log of agent writes
 ```
 
 Notes are addressed by path, never by ID. Deletes go to the OS trash. Edit notes externally (vim, VS Code, whatever) — Ornata picks up changes on window focus.

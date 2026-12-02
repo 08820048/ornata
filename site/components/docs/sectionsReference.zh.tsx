@@ -100,6 +100,10 @@ export const REFERENCE_ZH: DocSection[] = [
         <P>
           Ornata 会恢复你的标签页、分屏布局，以及每个窗格的前进后退轨迹。期间被删除的笔记会被略过。这些都不会改动你的笔记本身。
         </P>
+        <H3>之前打开的某篇笔记没有恢复</H3>
+        <P>
+          如果 Ornata 在打开某篇笔记时退出了，下次启动会让这篇笔记保持关闭并告诉你，免得同一篇笔记反复让应用崩溃。可以从侧栏重新打开它；如果又出问题，请附上这个文件反馈给我们。
+        </P>
         <P>
           还是不行？这些文件是你笔记库文件夹里的普通 Markdown，永远属于你。可以看看{" "}
           <a className="text-foreground underline underline-offset-4" href="/zh#faq">常见问题</a>，或在{" "}

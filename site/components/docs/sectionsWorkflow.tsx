@@ -11,6 +11,11 @@ export const WORKFLOW: DocSection[] = [
           Every open note is a tab. <Kbd>⌘W</Kbd> closes the current one; a tab&apos;s menu has bulk close options. Your
           open tabs come back when you restart.
         </P>
+        <P>
+          To clear the strip without losing your place, choose Set aside on the tray (or Set other tabs aside) from a
+          tab&apos;s menu. The tabs close and wait in the <em>Tray</em> above your notes in the sidebar; click one to put
+          it back where it was, or Put all back.
+        </P>
         <H3>Split view</H3>
         <Ul>
           <Li>
@@ -59,6 +64,13 @@ export const WORKFLOW: DocSection[] = [
             marked. A note must contain every word, in any order; put a phrase in quotes. Narrow it to a folder or a tag;
             with no words, those two list the notes they keep. Click a line, or use ↑ ↓ and Enter, to open the note
             there; the results stay in the sidebar for the next one.
+          </Li>
+          <Li>
+            Filters start with <Code>$</Code> (type one and the panel lists them): <Code>$updated:7d</Code> (or{" "}
+            <Code>today</Code>, or <Code>&gt;30d</Code> for untouched longer than that), <Code>$task</Code> for open task
+            lines only (<Code>$task:done</Code> for done ones) and <Code>$words:&gt;500</Code> (or <Code>&lt;100</Code>,{" "}
+            <Code>100..500</Code>). They combine with words: <Code>$task !urgent</Code> is every urgent open task in every
+            project. The bookmark next to the field keeps a search; kept searches are listed while the field is empty.
           </Li>
           <Li>
             The sidebar can be sorted by name or by modified time (the button on the Notes header). Pin a note from its
@@ -125,6 +137,23 @@ export const WORKFLOW: DocSection[] = [
             straight into it (it goes into the project&apos;s <Code>Tasks.md</Code>). Drop a card onto another card in the same column and note to reorder: its line moves in the file. Right-click a project in the sidebar to rename or remove it.
           </Li>
           <Li>
+            <strong className="font-medium text-foreground">Side panel:</strong> click a card or row (or press <Kbd>↵</Kbd>) and the part of the note
+            around the task slides in on the right, as Markdown you can edit; it saves as you pause. If the note changed
+            meanwhile — you in the editor, an agent — it says so and offers to reload instead of overwriting. Double-click
+            or press <Kbd>O</Kbd> to open the note itself. A task with tasks nested under it shows how many of them are
+            done.
+          </Li>
+          <Li>
+            <strong className="font-medium text-foreground">Keyboard:</strong> <Kbd>J</Kbd> / <Kbd>K</Kbd> move, <Kbd>H</Kbd> / <Kbd>L</Kbd> change column
+            on the board, <Kbd>Space</Kbd> steps the status, <Kbd>1</Kbd>–<Kbd>4</Kbd> set the priority (<Kbd>0</Kbd>{" "}
+            clears it), <Kbd>C</Kbd> adds a task, <Kbd>Esc</Kbd> closes the panel. The bar at the bottom lists them.
+          </Li>
+          <Li>
+            <strong className="font-medium text-foreground">Typing details:</strong> in a task line, <Code>!h</Code> offers <Code>!high</Code> and{" "}
+            <Code>@tom</Code>, <Code>@fri</Code>, <Code>@+3</Code> or <Code>@12-25</Code> offer the date; press{" "}
+            <Kbd>Tab</Kbd> to take it. The line keeps the plain form (<Code>@2026-12-04</Code>).
+          </Li>
+          <Li>
             <strong className="font-medium text-foreground">Capture:</strong> select text in any note and choose Create
             issue, or right-click an issue and choose Turn into issue page to give it its own note in the
             project&apos;s <Code>issues/</Code> folder.
@@ -133,7 +162,9 @@ export const WORKFLOW: DocSection[] = [
             <strong className="font-medium text-foreground">Agents:</strong> with read &amp; write access, an agent can list
             projects and issues, ask for the next issue, claim one, change status or priority, add decision notes and add
             issues. A claimed issue shows the agent&apos;s own logo; when the agent marks it done, the card keeps a badge
-            saying who finished it.
+            saying who finished it — click it to see what the agent changed in your notes while it worked on the task.
+            A claim whose agent has gone (no longer connected, the note untouched for an hour) fades and says
+            Unattended; click it to put the task back in To do.
           </Li>
         </Ul>
       </>

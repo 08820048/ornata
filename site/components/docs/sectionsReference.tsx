@@ -108,6 +108,12 @@ export const REFERENCE: DocSection[] = [
           Ornata restores your tabs, split layout, and each pane&apos;s back and forward trail. Notes deleted meanwhile are
           left out. Your notes themselves are never touched by this.
         </P>
+        <H3>A note I had open didn&apos;t come back</H3>
+        <P>
+          If Ornata quit while it was opening a note, it leaves that note closed the next time and tells you, so one
+          note can&apos;t keep taking the app down. Open it again from the sidebar; if it fails again, please report it
+          with the file.
+        </P>
         <P>
           Still stuck? The files are plain Markdown in your vault folder, and always yours. See the{" "}
           <a className="text-foreground underline underline-offset-4" href="/#faq">FAQ</a>, or look at what changed in{" "}

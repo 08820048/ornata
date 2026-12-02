@@ -66,7 +66,8 @@ export const BASICS: DocSection[] = [
             <strong className="font-medium text-foreground">Library</strong> in the sidebar opens a tab that shows your
             folders and notes as cards: a folder card shows the notes you edited last inside it, and a note card is a
             miniature of how the note begins. Click a folder to step into it, use the path at the top to step back
-            out, and click a note to open it.
+            out, and click a note to open it. Drag a card onto a folder to move it there, or onto the path to move it
+            up; rest on a folder for a moment and it opens, so you can carry a card down several levels.
           </Li>
           <Li>Change which vault is open in Settings → Vault.</Li>
         </Ul>
