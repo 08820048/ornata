@@ -16,9 +16,12 @@ export function McpIndicator() {
   useMcpPolling();
   const state = mcpState(status);
   const connected = state === "server" || state === "stdio";
+  const clients = connectedClients(status);
   const label =
     state === "server"
-      ? t("mcp.status.serverOn", { port: status?.server.port ?? 0 })
+      ? clients.length
+        ? `${t("mcp.status.serverOn", { port: status?.server.port ?? 0 })} · ${clients.join(", ")}`
+        : t("mcp.status.serverOn", { port: status?.server.port ?? 0 })
       : state === "stdio"
         ? t("mcp.indicator.connected", { client: connectedClients(status).join(", ") })
         : state === "off"

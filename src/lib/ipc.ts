@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import type { AgentEvent } from "@/lib/agentActivity";
 import type { OutlineEntry } from "./pdfOutline";
 import type {
   SaveOutcome,
@@ -95,6 +96,14 @@ export const ipc = {
   /** The editor's autosave: merges with a change made on disk since `base` (`note_save.rs`). */
   saveNote: (rel: string, content: string, base: string | null) =>
     call<SaveOutcome>("save_note", { rel, content, base }),
+  /** Agent events logged after byte `offset`, and where to look next (`agent_activity.rs`). */
+  agentActivityTail: (offset: number) =>
+    call<{ events: AgentEvent[]; offset: number }>("agent_activity_tail", { offset }),
+  /** The newest agent events, newest first. */
+  agentActivity: (limit: number) => call<AgentEvent[]>("agent_activity", { limit }),
+  /** One agent write's note before and after; null where history was pruned. */
+  agentWriteChange: (rel: string, before: number | null, at: number) =>
+    call<[string | null, string | null]>("agent_write_change", { rel, before, at }),
   /** The agent that wrote `rel` in the last two minutes, if any. */
   recentAgentWrite: (rel: string) => call<string | null>("recent_agent_write", { rel }),
   createNote: (dir: string, title: string) =>

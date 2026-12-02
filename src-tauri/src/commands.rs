@@ -254,6 +254,32 @@ pub async fn recent_agent_write(state: State<'_, AppState>, rel: String) -> AppR
     off_main(move || Ok(crate::agent_log::last_writer(&root, &rel, 2 * 60 * 1000))).await
 }
 
+/// Agent events logged after byte `offset` (the status bar's poll).
+#[tauri::command]
+pub async fn agent_activity_tail(state: State<'_, AppState>, offset: u64) -> AppResult<crate::agent_activity::Tail> {
+    let root = state.root()?;
+    off_main(move || Ok(crate::agent_activity::tail(&root, offset))).await
+}
+
+/// The newest agent events, newest first (the activity window).
+#[tauri::command]
+pub async fn agent_activity(state: State<'_, AppState>, limit: usize) -> AppResult<Vec<crate::agent_log::Event>> {
+    let root = state.root()?;
+    off_main(move || Ok(crate::agent_activity::recent(&root, limit))).await
+}
+
+/// One agent write's note before and after.
+#[tauri::command]
+pub async fn agent_write_change(
+    state: State<'_, AppState>,
+    rel: String,
+    before: Option<i64>,
+    at: i64,
+) -> AppResult<(Option<String>, Option<String>)> {
+    let root = state.root()?;
+    off_main(move || crate::agent_activity::write_change(&root, &rel, before, at)).await
+}
+
 /// The editor's autosave: like `write_note`, but merges with a change made
 /// on disk since `base` (`note_save.rs`).
 #[tauri::command]

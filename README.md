@@ -2,7 +2,7 @@
 
 **Markdown notes you share with your AI agents.**
 
-Ornata is a local-first notes app for macOS and Windows where the agents you already use (Claude Code, Codex, Cursor, …) can work in your notes safely, and you can see what they did: access you set per vault, writes that never overwrite a change the agent hasn't seen, history for every edit, and tasks that show what the agent changed. It is free and open source (MIT).
+Ornata is a local-first notes app for macOS and Windows where the agents you already use (Claude Code, Codex, Cursor, …) can work in your notes safely, and you can see what they did: access you set per vault, writes that never overwrite a change the agent hasn't seen, history for every edit, tasks that show what the agent changed, marks on the lines it just changed, and a log of everything it did. It is free and open source (MIT).
 
 No accounts.
 No cloud.

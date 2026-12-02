@@ -1,4 +1,5 @@
 import {
+  IconRobot,
   IconCalendar,
   IconFilePlus,
   IconFileText,
@@ -34,6 +35,7 @@ import type { SearchHit, TreeNode } from "@/lib/types";
 import { cx, keyLabel, parentDir } from "@/lib/utils";
 import { Modal } from "@/components/ui/Modal";
 import { useProjects } from "@/stores/projects";
+import { useAgentActivity } from "@/stores/agentActivity";
 import { useTabs } from "@/stores/tabs";
 import { useUi } from "@/stores/ui";
 import { useSearch } from "@/stores/search";
@@ -167,6 +169,12 @@ export function CommandPalette() {
         label: t("tasks.title"),
         icon: IconListCheck,
         run: () => useProjects.getState().open(useProjects.getState().selected),
+      },
+      {
+        id: "agent-activity",
+        label: t("activity.title"),
+        icon: IconRobot,
+        run: () => useAgentActivity.getState().setWindowOpen(true),
       },
       {
         id: "whats-new",

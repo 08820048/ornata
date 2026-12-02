@@ -5,12 +5,16 @@
 //!
 //! - a claim (`claim_issue`): who, when, which task (note + title);
 //! - a write through the tools: which note, and the history snapshot holding
-//!   what it replaced (`history.rs`), or none for a note that was empty.
+//!   what it replaced (`history.rs`), or none for a note that was empty;
+//! - any other tool call — reads, renames, and every call that failed or was
+//!   refused: the tool's name, the note it named (`path`), and whether it
+//!   worked. Never its other arguments (a search's words) or what it returned.
 //!
 //! The agent is known only inside `mcp::handle`, which runs each tool call
 //! inside [`as_agent`]; writes outside it (the app, the plain CLI) are not
-//! logged. The log is only read when the user asks to see a task's changes,
-//! and is cut to its newer half when it grows past [`MAX_BYTES`].
+//! logged. The app reads its new lines every few seconds while an agent is
+//! connected (`agent_activity.rs`, for the status bar and the activity
+//! window); it is cut to its newer half when it grows past [`MAX_BYTES`].
 
 use std::cell::RefCell;
 use std::collections::BTreeMap;
@@ -50,16 +54,17 @@ fn current_agent() -> Option<String> {
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(tag = "kind", rename_all = "camelCase")]
-enum Event {
+pub enum Event {
     Claim { at: i64, agent: String, rel: String, title: String },
     Write { at: i64, agent: String, rel: String, before: Option<i64> },
+    Call { at: i64, agent: String, tool: String, rel: Option<String>, ok: bool },
 }
 
-fn now_ms() -> i64 {
+pub(crate) fn now_ms() -> i64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis() as i64).unwrap_or(0)
 }
 
-fn log_path(root: &Path) -> PathBuf {
+pub(crate) fn log_path(root: &Path) -> PathBuf {
     root.join(DATA_DIR).join(FILE)
 }
 
@@ -110,7 +115,15 @@ pub fn last_writer(root: &Path, rel: &str, within_ms: i64) -> Option<String> {
     })
 }
 
-fn read_events(root: &Path) -> Vec<Event> {
+/// A tool call that isn't a plain write (those are [`record_write`]s): `rel`
+/// is the note it named, if any. Logged only inside [`as_agent`].
+pub fn record_call(root: &Path, tool: &str, rel: Option<&str>, ok: bool) {
+    if let Some(agent) = current_agent() {
+        append(root, &Event::Call { at: now_ms(), agent, tool: tool.into(), rel: rel.map(Into::into), ok });
+    }
+}
+
+pub(crate) fn read_events(root: &Path) -> Vec<Event> {
     fs::read_to_string(log_path(root))
         .map(|text| text.lines().filter_map(|line| serde_json::from_str(line).ok()).collect())
         .unwrap_or_default()

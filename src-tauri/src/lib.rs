@@ -1,3 +1,4 @@
+mod agent_activity;
 mod agent_log;
 mod app_data;
 mod agent_docs;
@@ -110,6 +111,9 @@ pub fn run() {
             commands::write_note,
             commands::save_note,
             commands::recent_agent_write,
+            commands::agent_activity_tail,
+            commands::agent_activity,
+            commands::agent_write_change,
             commands::read_app_data,
             commands::write_app_data,
             commands::list_templates,

@@ -29,6 +29,7 @@ import { TagsDialog } from "@/components/tasks/TagsDialog";
 import { UnusedAssetsDialog } from "@/components/assets/UnusedAssetsDialog";
 import { ImportDialog } from "@/components/import/ImportDialog";
 import { WhatsNewDialog } from "@/components/whatsNew/WhatsNewDialog";
+import { AgentActivityWindow } from "@/components/mcp/AgentActivityWindow";
 import { releaseNotes, takeWhatsNew } from "@/lib/whatsNew";
 import packageInfo from "../package.json";
 
@@ -319,6 +320,7 @@ export default function App() {
       {status === "ready" && <UnusedAssetsDialog />}
       {status === "ready" && <ImportDialog />}
       {status === "ready" && <WhatsNewDialog />}
+      {status === "ready" && <AgentActivityWindow />}
       </Suspense>
       <AppToaster />
     </>

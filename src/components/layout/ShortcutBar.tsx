@@ -10,6 +10,7 @@ import { useUi } from "@/stores/ui";
 import { useVault } from "@/stores/vault";
 import { KeyCombo } from "./KeyCap";
 import { McpIndicator } from "./McpIndicator";
+import { AgentPulse } from "@/components/mcp/AgentPulse";
 import { ThemeSwitcher } from "./ThemeSwitcher";
 import { UpdateHint } from "./UpdateHint";
 
@@ -53,6 +54,7 @@ export function ShortcutBar() {
         <UpdateHint />
         {/* The active note portals its cursor / history / word info in here. */}
         <div ref={(el) => useUi.getState().setStatusInfoEl(el)} className="flex h-full items-center" />
+        <AgentPulse />
         <McpIndicator />
         <ThemeSwitcher />
         <Tooltip label={`${t("common.settings")} ${keyLabel("⌘,")}`} side="top">

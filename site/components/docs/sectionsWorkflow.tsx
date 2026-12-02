@@ -241,6 +241,23 @@ export const WORKFLOW: DocSection[] = [
             use the URL and the header on the <em>Other</em> tab.
           </Li>
         </Ul>
+        <H3>See what it did</H3>
+        <Ul>
+          <Li>
+            While an agent works, a line beside the plug says what it just did — <em>claude-code edited Weekly</em> — and
+            fades a few seconds later. Click it, or <Kbd>⌘K</Kbd> → Agent activity, for everything agents did in this vault,
+            by day: reads, edits, claims, moves, and calls that were refused. An edit opens as a diff.
+          </Li>
+          <Li>
+            When an agent changes the note you have open, the blocks it changed get a faint bar in the margin and its logo;
+            click the logo to compare before and after. If you were typing in that note, both changes are kept; if you
+            both changed the same lines, your text stays and the agent&apos;s version is in the note&apos;s history.
+          </Li>
+          <Li>
+            The record is <Code>.ornata/agent-log.jsonl</Code> in your vault: tool names, notes and times — never what an
+            agent read or searched for. It stays on your computer.
+          </Li>
+        </Ul>
         <H3>What an agent may do</H3>
         <P>You choose, per vault, in MCP Settings (or Settings → Agents):</P>
         <Table

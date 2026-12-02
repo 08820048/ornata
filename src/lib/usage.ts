@@ -29,7 +29,8 @@ export type UsageEvent =
   | "issue_capture"
   | "issue_promote"
   | "issue_brief"
-  | "tasks_project";
+  | "tasks_project"
+  | "agent_activity";
 
 export function track(event: UsageEvent): void {
   void ipc.recordUsage(event).catch(() => undefined);

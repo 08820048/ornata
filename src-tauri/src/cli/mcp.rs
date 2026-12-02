@@ -104,7 +104,16 @@ pub(super) fn handle(root: &Path, level: Level, client: &str, message: &Value) -
                 crate::usage::record(&format!("tool:{name}"));
                 crate::usage::record(&format!("client:{}", crate::usage::slug(client)));
             }
-            let outcome = crate::agent_log::as_agent(if client.is_empty() { "agent" } else { client }, || call(root, level, name, &args));
+            let writes = tools().iter().any(|t| t.name == name && t.needs == Level::Write);
+            let outcome = crate::agent_log::as_agent(if client.is_empty() { "agent" } else { client }, || {
+                let outcome = call(root, level, name, &args);
+                // A write that worked is logged by the write itself (with its snapshot).
+                if !(writes && outcome.is_ok()) {
+                    let rel = args.get("path").and_then(Value::as_str);
+                    crate::agent_log::record_call(root, name, rel, outcome.is_ok());
+                }
+                outcome
+            });
             let (text, is_error) = match outcome {
                 Ok(value) => (serde_json::to_string_pretty(&value).unwrap_or_default(), false),
                 Err(err) => (err.to_string(), true),
