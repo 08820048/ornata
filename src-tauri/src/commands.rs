@@ -397,12 +397,18 @@ pub async fn link_graph(state: State<'_, AppState>) -> AppResult<graph::LinkGrap
     off_main(move || graph::link_graph(&root)).await
 }
 
+/// A note's history, each version naming the agent whose write it holds.
 #[tauri::command]
-pub fn note_history(state: State<'_, AppState>, rel: String) -> AppResult<Vec<history::SnapshotMeta>> {
+pub async fn note_history(state: State<'_, AppState>, rel: String) -> AppResult<Vec<history::SnapshotMeta>> {
     let root = state.root()?;
-    // Reject traversal before history_dir joins rel under `.ornata/history/`.
-    crate::vault::resolve_rel(&root, &rel)?;
-    Ok(history::list_snapshots(&root, &rel))
+    off_main(move || {
+        // Reject traversal before history_dir joins rel under `.ornata/history/`.
+        crate::vault::resolve_rel(&root, &rel)?;
+        let mut snapshots = history::list_snapshots(&root, &rel);
+        crate::agent_log::attribute(&root, &rel, &mut snapshots);
+        Ok(snapshots)
+    })
+    .await
 }
 
 #[tauri::command]

@@ -3,6 +3,7 @@ import { Modal } from "@/components/ui/Modal";
 import { diffLines, type DiffRow } from "@/lib/diff";
 import { ipc } from "@/lib/ipc";
 import type { SnapshotMeta } from "@/lib/types";
+import { AgentMark } from "@/components/projects/issueIcons";
 import { cx } from "@/lib/utils";
 import { useT } from "@/stores/locale";
 
@@ -133,6 +134,15 @@ export function NoteHistory({
                       >
                         {(snapshot.size / 1024).toFixed(1)} KB
                       </div>
+                      {snapshot.agent && (
+                        <div
+                          title={t("history.byAgent", { who: snapshot.agent })}
+                          className={cx("mt-0.5 flex items-center gap-1 text-[10.5px]", active ? "text-invert-ink/80" : "text-muted")}
+                        >
+                          <AgentMark name={snapshot.agent} size={10} />
+                          <span className="truncate">{t("history.byAgent", { who: snapshot.agent })}</span>
+                        </div>
+                      )}
                     </button>
                   );
                 })}

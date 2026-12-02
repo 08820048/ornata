@@ -86,6 +86,26 @@ mod tests {
     }
 
     #[test]
+    fn history_versions_name_the_agent_whose_write_they_hold() {
+        use crate::history::list_snapshots;
+        use crate::notes::{create_note, write_note, write_note_forced_snapshot};
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        ensure_layout(root).unwrap();
+        let rel = create_note(root, "", "Plan").unwrap();
+        write_note(root, &rel, "mine\n").unwrap();
+        as_agent("claude-code", || write_note_forced_snapshot(root, &rel, "the agent's\n")).unwrap();
+        std::thread::sleep(std::time::Duration::from_millis(5));
+        // A later version replaces the agent's text: that snapshot holds its write.
+        write_note_forced_snapshot(root, &rel, "mine again\n").unwrap();
+        let mut snapshots = list_snapshots(root, &rel);
+        crate::agent_log::attribute(root, &rel, &mut snapshots);
+        let by: Vec<_> = snapshots.iter().map(|s| s.agent.as_deref()).collect();
+        assert!(by.contains(&Some("claude-code")));
+        assert_eq!(by.iter().filter(|a| a.is_some()).count(), 1);
+    }
+
+    #[test]
     fn calls_outside_an_agent_are_not_logged() {
         let dir = tempfile::tempdir().unwrap();
         ensure_layout(dir.path()).unwrap();

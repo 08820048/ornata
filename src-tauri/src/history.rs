@@ -30,6 +30,10 @@ pub struct SnapshotMeta {
     pub timestamp: i64,
     /// Snapshot size in bytes.
     pub size: i64,
+    /// The agent whose write this version holds, if one wrote since the
+    /// version before (`agent_log::attribute`); the app fills it in.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub agent: Option<String>,
 }
 
 fn now_ms() -> i64 {
@@ -172,7 +176,7 @@ pub fn list_snapshots(root: &Path, rel: &str) -> Vec<SnapshotMeta> {
         .rev()
         .filter_map(|timestamp| {
             let size = fs::metadata(dir.join(timestamp.to_string())).ok()?.len() as i64;
-            Some(SnapshotMeta { timestamp, size })
+            Some(SnapshotMeta { timestamp, size, agent: None })
         })
         .collect();
     metas.sort_by_key(|a| std::cmp::Reverse(a.timestamp));

@@ -254,7 +254,8 @@ export const WORKFLOW: DocSection[] = [
           </Li>
           <Li>
             When an agent changes the note you have open, the blocks it changed get a faint bar in the margin and its logo;
-            click the logo to compare before and after. If you were typing in that note, both changes are kept; if you
+            click the logo to compare before and after. In the note&apos;s history, versions that hold an agent&apos;s
+            changes carry its logo. If you were typing in that note, both changes are kept; if you
             both changed the same lines, your text stays and the agent&apos;s version is in the note&apos;s history.
           </Li>
           <Li>

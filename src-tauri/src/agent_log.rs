@@ -133,6 +133,21 @@ pub fn record_status(root: &Path, text: &str) {
     }
 }
 
+/// Name the agent in each history version of `rel` that holds an agent's
+/// write: a write keeps what it replaced as a snapshot, so what it wrote is
+/// in the first snapshot taken after it (it may hold later edits too).
+pub fn attribute(root: &Path, rel: &str, snapshots: &mut [crate::history::SnapshotMeta]) {
+    for event in read_events(root) {
+        let Event::Write { at, agent, rel: r, .. } = event else { continue };
+        if r != rel {
+            continue;
+        }
+        if let Some(meta) = snapshots.iter_mut().filter(|s| s.timestamp > at).min_by_key(|s| s.timestamp) {
+            meta.agent = Some(agent);
+        }
+    }
+}
+
 pub(crate) fn read_events(root: &Path) -> Vec<Event> {
     fs::read_to_string(log_path(root))
         .map(|text| text.lines().filter_map(|line| serde_json::from_str(line).ok()).collect())

@@ -122,6 +122,8 @@ export interface SnapshotMeta {
   timestamp: number;
   /** Snapshot size in bytes. */
   size: number;
+  /** The agent whose write this version holds, if any. */
+  agent?: string;
 }
 
 /** One moved entry: `from`/`to` are vault rels (notes end in .md). */
