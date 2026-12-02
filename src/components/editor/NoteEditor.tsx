@@ -26,6 +26,8 @@ import { NoteLinkPicker } from "./NoteLinkPicker";
 import { NoteProperties } from "./NoteProperties";
 import { SelectionMenu } from "./SelectionMenu";
 import { SlashMenu } from "./SlashMenu";
+import { ChangeDiff } from "./ChangeDiff";
+import { SHOW_CHANGE, type ChangeMark } from "./changeMarks";
 import { slashHighlightKey } from "./slashHighlight";
 import { usePaneLinkClicks, usePaneRequests } from "./usePaneRequests";
 import {
@@ -177,6 +179,19 @@ export const NoteEditor = memo(function NoteEditor({
       content,
       reloadIfChanged,
     });
+
+  // An agent's change marked in this note, opened from its logo.
+  const [shownChange, setShownChange] = useState<ChangeMark | null>(null);
+  useEffect(() => {
+    if (note.kind !== "vault") return;
+    const rel = note.rel;
+    const show = (event: Event) => {
+      const mark = (event as CustomEvent<ChangeMark>).detail;
+      if (mark.rel === rel) setShownChange(mark);
+    };
+    window.addEventListener(SHOW_CHANGE, show);
+    return () => window.removeEventListener(SHOW_CHANGE, show);
+  }, [note]);
 
   // An autosave that kept your text over someone else's points here.
   useEffect(() => {
@@ -379,6 +394,7 @@ export const NoteEditor = memo(function NoteEditor({
             onClose={() => useUi.getState().setSaveTemplateOpen(false)}
           />
         )}
+        {shownChange && <ChangeDiff mark={shownChange} onClose={() => setShownChange(null)} />}
         {historyOpen && note.kind === "vault" && (
           <NoteHistory
             rel={note.rel}

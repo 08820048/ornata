@@ -95,6 +95,8 @@ export const ipc = {
   /** The editor's autosave: merges with a change made on disk since `base` (`note_save.rs`). */
   saveNote: (rel: string, content: string, base: string | null) =>
     call<SaveOutcome>("save_note", { rel, content, base }),
+  /** The agent that wrote `rel` in the last two minutes, if any. */
+  recentAgentWrite: (rel: string) => call<string | null>("recent_agent_write", { rel }),
   createNote: (dir: string, title: string) =>
     call<string>("create_note", { dir, title }),
   createFolder: (dir: string, name: string) =>

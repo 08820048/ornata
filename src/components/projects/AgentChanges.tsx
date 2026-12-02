@@ -7,6 +7,7 @@ import { stampEndMs } from "@/lib/stamps";
 import type { Issue, TaskChange } from "@/lib/types";
 import { cx } from "@/lib/utils";
 import { useT } from "@/stores/locale";
+import { DiffRows } from "@/components/ui/DiffRows";
 import { AgentMark } from "./issueIcons";
 
 /**
@@ -121,26 +122,7 @@ export function AgentChanges({ issue, onClose }: { issue: Issue; onClose: () => 
                 {rows === null ? (
                   <p className="p-4 text-center font-sans text-[12px] text-faint">{t("projects.changesPruned")}</p>
                 ) : (
-                  rows.map((row, index) =>
-                    row.kind === "skip" ? (
-                      <div key={index} className="px-1 py-0.5 font-sans text-[10.5px] text-faint">
-                        {t("projects.changesSkipped", { count: row.count })}
-                      </div>
-                    ) : (
-                      <div
-                        key={index}
-                        className={cx(
-                          "whitespace-pre-wrap break-words rounded px-1",
-                          row.kind === "del" && "diff-del",
-                          row.kind === "add" && "diff-add",
-                          row.kind === "same" && "text-faint",
-                        )}
-                      >
-                        {row.kind === "del" ? "− " : row.kind === "add" ? "+ " : ""}
-                        {row.text === "" ? " " : row.text}
-                      </div>
-                    ),
-                  )
+                  <DiffRows rows={rows} />
                 )}
               </div>
             </div>

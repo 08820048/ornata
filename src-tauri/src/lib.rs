@@ -109,6 +109,7 @@ pub fn run() {
             commands::read_note,
             commands::write_note,
             commands::save_note,
+            commands::recent_agent_write,
             commands::read_app_data,
             commands::write_app_data,
             commands::list_templates,

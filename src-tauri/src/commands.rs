@@ -246,6 +246,14 @@ pub fn read_note(state: State<'_, AppState>, rel: String) -> AppResult<String> {
     notes::read_note(&state.root()?, &rel)
 }
 
+/// The agent that wrote `rel` in the last two minutes, if any: who the open
+/// note's marks name when its text changes on disk.
+#[tauri::command]
+pub async fn recent_agent_write(state: State<'_, AppState>, rel: String) -> AppResult<Option<String>> {
+    let root = state.root()?;
+    off_main(move || Ok(crate::agent_log::last_writer(&root, &rel, 2 * 60 * 1000))).await
+}
+
 /// The editor's autosave: like `write_note`, but merges with a change made
 /// on disk since `base` (`note_save.rs`).
 #[tauri::command]

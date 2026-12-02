@@ -17,6 +17,8 @@ import {
 import { rewriteLinksInMarkdown, wikiToMarkdown } from "@/lib/noteLinks";
 import { applyLinkRewritesToEditor } from "./linkRewrites";
 import { caretAnchor, restoreCaret } from "./keepCaret";
+import { blockTexts, clearChanges, markChanges, MARK_MS, type ChangeMark } from "./changeMarks";
+import { changedBlocks } from "@/lib/changedBlocks";
 import { noteAssetRoot, noteKey, noteTitle, sameNote } from "@/lib/noteRef";
 import { flattenNotes } from "@/lib/tree";
 import type { NoteRef } from "@/lib/types";
@@ -136,7 +138,7 @@ export function useNoteContentState({
   const refreshWhenActive = useRef(false);
   // Puts a merged text (the editor's and a change on disk) into the editor,
   // keeping the caret and scroll; false when it can't (no editor yet).
-  const applyMerged = useRef<((text: string) => boolean) | null>(null);
+  const applyMerged = useRef<((text: string, by: string | null, before: string) => boolean) | null>(null);
 
   const syncOutline = useCallback((instance: Editor) => {
     const next = outlineHeadingElements(instance).map((heading, index) => {
@@ -172,7 +174,7 @@ export function useNoteContentState({
             const who = outcome.by ?? t("save.someone");
             if (outcome.kind === "merged") {
               // Typing since this save began keeps its base; the next save merges again.
-              if (pending.current === null && applyMerged.current?.(outcome.text)) base = outcome.text;
+              if (pending.current === null && applyMerged.current?.(outcome.text, outcome.by, fullText)) base = outcome.text;
               toast(t("save.merged", { who }), { id: `merge-${targetKey}` });
             } else {
               toast.warning(t("save.kept", { who }), {
@@ -411,6 +413,7 @@ export function useNoteContentEffects({
         setRawText(text);
         setProperties(parseFrontmatter(fm));
         const notes = flattenNotes(useVault.getState().tree);
+        clearChanges(editor.view);
         swapping.current = true;
         editor.commands.setContent(wikiToMarkdown(body, notes), {
           contentType: "markdown",
@@ -477,6 +480,31 @@ export function useNoteContentEffects({
   // If the file changed on disk while we were away and the editor is clean,
   // reload it silently. Dirty editor wins. Only the active pane checks —
   // hidden tabs catch up in the activation effect below.
+  // Marks on what an agent's write changed in the open note (changeMarks.ts),
+  // dropped after MARK_MS or when another note comes in.
+  const marksTimer = useRef<number | null>(null);
+  const showChanges = useCallback(
+    (blocksBefore: string[], mark: ChangeMark) => {
+      if (!editor || editor.isDestroyed) return;
+      const blocks = changedBlocks(blocksBefore, blockTexts(editor.view));
+      if (blocks.length === 0) return;
+      const who = mark.by ?? t("save.someone");
+      markChanges(editor.view, blocks, mark, t("changes.mark", { who }));
+      if (marksTimer.current !== null) window.clearTimeout(marksTimer.current);
+      marksTimer.current = window.setTimeout(() => {
+        marksTimer.current = null;
+        if (!editor.isDestroyed) clearChanges(editor.view);
+      }, MARK_MS);
+    },
+    [editor, t],
+  );
+  useEffect(
+    () => () => {
+      if (marksTimer.current !== null) window.clearTimeout(marksTimer.current);
+    },
+    [],
+  );
+
   const reloadIfChanged = useCallback(async () => {
     if (!editor || pending.current !== null) return;
     const cur = noteRef.current;
@@ -487,6 +515,12 @@ export function useNoteContentEffects({
           : await ipc.readExternalNote(cur.path);
       if (!sameNote(cur, noteRef.current) || pending.current !== null) return;
       if (disk !== lastSaved.current) {
+        // Who wrote it, if an agent did just now: its change gets marked.
+        const by = cur.kind === "vault" ? await ipc.recentAgentWrite(cur.rel).catch(() => null) : null;
+        if (!sameNote(cur, noteRef.current) || pending.current !== null || editor.isDestroyed) return;
+        const previous = lastSaved.current;
+        const blocksBefore = blockTexts(editor.view);
+        const caret = caretAnchor(editor);
         lastSaved.current = disk;
         setRawText(disk);
         const { frontmatter: fm, body } = splitFrontmatter(disk);
@@ -498,16 +532,20 @@ export function useNoteContentEffects({
           contentType: "markdown",
         });
         swapping.current = false;
+        restoreCaret(editor, caret);
         syncOutline(editor);
         setWords(countWords(body, language));
+        if (by && cur.kind === "vault") showChanges(blocksBefore, { rel: cur.rel, by, before: previous, after: disk, at: Date.now() });
       }
     } catch {
       // note may have been deleted externally; tree refresh handles it
     }
-  }, [editor, language, syncOutline]);
+  }, [editor, language, syncOutline, showChanges]);
 
-  applyMerged.current = (text: string) => {
+  applyMerged.current = (text: string, by: string | null, before: string) => {
     if (!editor || editor.isDestroyed) return false;
+    const cur = noteRef.current;
+    const blocksBefore = blockTexts(editor.view);
     const { frontmatter: fm, body } = splitFrontmatter(text);
     frontmatter.current = fm;
     setRawText(text);
@@ -525,6 +563,7 @@ export function useNoteContentEffects({
     if (scroller) scroller.scrollTop = top;
     syncOutline(editor);
     setWords(countWords(body, language));
+    if (cur.kind === "vault") showChanges(blocksBefore, { rel: cur.rel, by, before, after: text, at: Date.now() });
     return true;
   };
 

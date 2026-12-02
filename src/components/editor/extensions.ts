@@ -20,6 +20,7 @@ import { CodeFold } from "./codeFold";
 import { MathBlock, MathInline } from "./Mathematics";
 import { StarTask } from "./starTask";
 import { TaskTokens } from "./taskTokens";
+import { ChangeMarks } from "./changeMarks";
 import { BrokenLinks } from "./brokenLinks";
 import { HeadingFold } from "./headingFold";
 import { HeadingGrow } from "./headingGrow";
@@ -123,6 +124,7 @@ export function createExtensions(assetRoot: string) {
     StarTask,
     TaskStatusInput,
     TaskTokens,
+    ChangeMarks,
     Table.configure({ resizable: false }),
     TableRow,
     TableHeader,

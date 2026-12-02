@@ -19,9 +19,10 @@ const NOTES = ["a.md", "b.md", "c.md", "d.md", "e.md"];
 const note = { body: "# Hello\n\nbody text" };
 
 /** Autosaves made (`save_note`), and what the next one answers. */
-const saves: { calls: { rel: string; content: string; base: string | null }[]; next: unknown } = {
+const saves: { calls: { rel: string; content: string; base: string | null }[]; next: unknown; writer: string | null } = {
   calls: [],
   next: { kind: "saved" },
+  writer: null,
 };
 
 /** What the mocked `mcp_status` command returns. */
@@ -30,6 +31,7 @@ const mcp: { status: unknown } = { status: null };
 mock.module("@tauri-apps/api/core", () => ({
   invoke: async (command: string, args?: Record<string, unknown>) => {
     if (command === "read_note") return note.body;
+    if (command === "recent_agent_write") return saves.writer;
     if (command === "save_note") {
       saves.calls.push(args as (typeof saves.calls)[number]);
       const answer = saves.next;
@@ -452,11 +454,17 @@ describe("AppShell smoke", () => {
     // an agent appends over MCP; the vault watcher fires
     const { handleVaultChanged } = await import("../src/lib/vaultEvents");
     note.body = "# Inbox\n\nfirst line\n\nadded by an agent";
+    saves.writer = "claude-code";
     await act(async () => {
       handleVaultChanged();
       await new Promise((resolve) => setTimeout(resolve, 60));
     });
+    saves.writer = null;
     expect(pane().textContent).toContain("added by an agent");
+    // Only the block it added is marked, with the agent's logo beside it.
+    const marked = Array.from(pane().querySelectorAll(".change-mark")).map((el) => el.textContent);
+    expect(marked).toEqual(["added by an agent"]);
+    expect(pane().querySelector(".change-mark-agent")?.getAttribute("title")).toContain("claude-code");
 
     // with unsaved typing in the note, the disk version does not replace it
     const editor = (pane() as unknown as { editor: import("@tiptap/core").Editor }).editor;
@@ -498,6 +506,7 @@ describe("AppShell smoke", () => {
     expect(saves.calls[0]?.base).toBe("# Plan\n\nfirst line\n\nlast line");
     expect(pane().textContent).toContain("by the agent");
     expect(pane().textContent).toContain("first line typed");
+    expect(Array.from(pane().querySelectorAll(".change-mark")).map((el) => el.textContent)).toEqual(["by the agent"]);
     // The next save stands on the merged text, so it doesn't undo the agent's line.
     await act(async () => {
       editor.commands.insertContentAt(editor.state.doc.content.size - 1, "!");

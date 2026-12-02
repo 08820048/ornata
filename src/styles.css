@@ -2337,3 +2337,65 @@ body.resizing-sidebar * {
     cursor: col-resize !important;
     user-select: none !important;
 }
+
+/* An agent's change that just came into the open note (editor/changeMarks.ts):
+   a bar in the left margin beside each changed block, the agent's logo at the
+   first of a run. Both fade after a while; the plugin then drops them. */
+.prose-note > .change-mark {
+    position: relative;
+}
+.prose-note > .change-mark::after {
+    content: "";
+    position: absolute;
+    left: -16px;
+    top: 3px;
+    bottom: 3px;
+    width: 2px;
+    border-radius: 1px;
+    background: var(--faint);
+    pointer-events: none;
+    animation: change-mark-fade 2s ease-out 13s forwards;
+}
+.prose-note > .change-mark-holder {
+    position: relative;
+    height: 0;
+    margin: 0;
+}
+.change-mark-agent {
+    position: absolute;
+    left: -44px;
+    top: 2px;
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 5px;
+    color: var(--muted);
+    background: var(--bg);
+    box-shadow: 0 0 0 1px var(--line-soft);
+    cursor: pointer;
+    animation: change-mark-fade 2s ease-out 13s forwards;
+    transition: color var(--motion-quick) var(--ease-glide), background-color var(--motion-quick) var(--ease-glide);
+}
+.change-mark-agent:hover {
+    color: var(--ink);
+    background: var(--hover);
+}
+.change-mark-agent.change-mark-dot::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background: currentColor;
+}
+@keyframes change-mark-fade {
+    to {
+        opacity: 0;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .prose-note > .change-mark::after,
+    .change-mark-agent {
+        animation-duration: 0.01s;
+    }
+}
