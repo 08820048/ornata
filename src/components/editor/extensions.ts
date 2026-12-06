@@ -16,6 +16,7 @@ import { FootnoteView } from "./footnotes";
 import { ImageExtras, imageMarkdown } from "./imageExtras";
 import { Typewriter } from "./typewriter";
 import { CodeBlockWithCopy } from "./CodeBlock";
+import { InlineCode } from "./inlineCode";
 import { CodeFold } from "./codeFold";
 import { MathBlock, MathInline } from "./Mathematics";
 import { StarTask } from "./starTask";
@@ -98,7 +99,8 @@ export function createExtensions(assetRoot: string) {
     Markdown.configure({
       markedOptions: { breaks: true, gfm: true },
     }),
-    StarterKit.configure({ link: false, codeBlock: false }),
+    StarterKit.configure({ link: false, codeBlock: false, code: false }),
+    InlineCode,
     CodeBlockWithCopy,
     CodeFold,
     MathBlock,
