@@ -182,4 +182,97 @@ describe("InlineCode input rule", () => {
     ]);
     editor.destroy();
   });
+
+  test("converts when typing `` first, moving inside to type, and exiting right", () => {
+    const editor = make();
+    type(editor, "``");
+    expect(firstParagraphContent(editor)).toEqual([{ type: "text", text: "``" }]);
+
+    // Move caret between the two backticks and type content.
+    editor.commands.setTextSelection(2);
+    type(editor, "this is code");
+    // While still inside the backticks, keep editing raw text.
+    expect(firstParagraphContent(editor)).toEqual([{ type: "text", text: "`this is code`" }]);
+
+    // Exit past the closing backtick (Right Arrow / click after closing `).
+    editor.commands.setTextSelection(15);
+    expect(firstParagraphContent(editor)).toEqual([
+      { type: "text", marks: [{ type: "code" }], text: "this is code" },
+    ]);
+    expect(editor.state.selection.from).toBe(13);
+
+    // Typing after exiting does not inherit the code mark.
+    type(editor, " ok");
+    expect(firstParagraphContent(editor)).toEqual([
+      { type: "text", marks: [{ type: "code" }], text: "this is code" },
+      { type: "text", text: " ok" },
+    ]);
+    editor.destroy();
+  });
+
+  test("converts when exiting left or clicking another line, and keeps caret in place", () => {
+    const left = make("<p>before ``</p>");
+    left.commands.setTextSelection(9);
+    type(left, "sasa");
+    // Move before the opening backtick.
+    left.commands.setTextSelection(8);
+    expect(firstParagraphContent(left)).toEqual([
+      { type: "text", text: "before " },
+      { type: "text", marks: [{ type: "code" }], text: "sasa" },
+    ]);
+    expect(left.state.selection.from).toBe(8);
+    left.destroy();
+
+    const otherLine = make("<p>``</p><p>next</p>");
+    otherLine.commands.setTextSelection(2);
+    type(otherLine, "sasa");
+    // Click at the end of the second paragraph.
+    const endOfSecond = otherLine.state.doc.content.size - 1;
+    otherLine.commands.setTextSelection(endOfSecond);
+    expect(firstParagraphContent(otherLine)).toEqual([
+      { type: "text", marks: [{ type: "code" }], text: "sasa" },
+    ]);
+    expect(otherLine.state.selection.from).toBe(otherLine.state.doc.content.size - 1);
+    otherLine.destroy();
+  });
+
+  test("allows selecting/replacing inside backticks before exiting, and respects undo", () => {
+    const editor = make();
+    type(editor, "``");
+    editor.commands.setTextSelection(2);
+    type(editor, "sasa");
+    // Select "sa" inside `sasa` and replace with "co" — must stay raw until exit.
+    editor.commands.setTextSelection({ from: 2, to: 4 });
+    expect(firstParagraphContent(editor)).toEqual([{ type: "text", text: "`sasa`" }]);
+    type(editor, "co");
+    expect(firstParagraphContent(editor)).toEqual([{ type: "text", text: "`cosa`" }]);
+
+    // Exit past closing backtick -> converts.
+    editor.commands.setTextSelection(7);
+    expect(firstParagraphContent(editor)).toEqual([
+      { type: "text", marks: [{ type: "code" }], text: "cosa" },
+    ]);
+
+    // Undo restores literal backticks without immediately re-converting.
+    expect(editor.commands.undo()).toBe(true);
+    expect(firstParagraphContent(editor)).toEqual([{ type: "text", text: "`cosa`" }]);
+    editor.destroy();
+  });
+
+  test("does not convert untouched literal backticks or text between two literal code spans", () => {
+    const untouched = make();
+    untouched.view.dispatch(untouched.state.tr.insertText("`raw`", 1, 1));
+    untouched.commands.setTextSelection(3);
+    untouched.commands.setTextSelection(6);
+    expect(firstParagraphContent(untouched)).toEqual([{ type: "text", text: "`raw`" }]);
+    untouched.destroy();
+
+    const between = make();
+    between.view.dispatch(between.state.tr.insertText("`a`  `b`", 1, 1));
+    between.commands.setTextSelection(5);
+    type(between, "and");
+    between.commands.setTextSelection(between.state.doc.content.size - 1);
+    expect(firstParagraphContent(between)).toEqual([{ type: "text", text: "`a` and `b`" }]);
+    between.destroy();
+  });
 });
