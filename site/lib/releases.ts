@@ -10,6 +10,27 @@ export type Release = {
 
 export const RELEASES: Release[] = [
   {
+    version: "0.18.0",
+    zh: {
+      summary: "侧栏像一本书的目录：可以聚焦某个文件夹，也能按最近修改或待过目来看笔记；修复了输入法下行内代码不生效的问题。",
+      changes: [
+        "侧栏读起来像书的目录。笔记和文件夹以简洁的目录列出，文件夹的菜单里有「聚焦此目录」：侧栏只显示这个文件夹，可以「返回上一级」或「返回全部笔记」。聚焦的文件夹会按笔记库记住。",
+        "侧栏在「目录」之外多了「近期」和「待过目」。「近期」按你上次修改的时间分组——今天、最近 7 天、最近 30 天、更早；「待过目」列出智能体改过、你还没打开看的笔记。",
+        "修复：用输入法（中文、日文、韩文）输入 `` `代码` `` 时，现在也会变成行内代码。",
+        "修复：在文字后面单独输入结尾的反引号时，也会生成行内代码，不再只有一次输入成对反引号才行。",
+      ],
+    },
+    date: "December 7, 2026",
+    dateTime: "2026-12-07",
+    summary: "The sidebar reads like a book’s index: focus one folder, or browse notes by what changed recently or what awaits your review. Inline code now works with input methods.",
+    changes: [
+      "The sidebar reads like a book’s index. Notes and folders are listed as a plain index, and a folder’s menu has Focus folder: the sidebar then shows only that folder, with Up one folder and Back to all notes to step out. The folder you focused on is remembered per vault.",
+      "Recent and Review views in the sidebar, beside Index. Recent groups notes by when you last changed them — Today, Last 7 days, Last 30 days, Earlier. Review lists the notes agents changed that you haven’t opened since.",
+      "Fixed: typing `code` between backticks now becomes inline code with an input method (Chinese, Japanese, Korean) too.",
+      "Inline code is also made when you type the closing backtick after the text, not only when the pair is typed in one go.",
+    ],
+  },
+  {
     version: "0.17.0",
     zh: {
       summary: "看得见智能体在做什么：它在干什么、在哪篇笔记里、改了什么；它的写入不再被你的输入覆盖。所有任务合进一个任务页签。",

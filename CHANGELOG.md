@@ -2,6 +2,18 @@
 
 All notable changes to Ornata are documented in this file.
 
+## [0.18.0] - 2026-12-07
+
+### Added
+
+- The sidebar reads like a book's index. Notes and folders are listed as a plain index, and a folder's menu has Focus folder: the sidebar then shows only that folder, with Up one folder and Back to all notes to step out. The folder you focused on is remembered per vault.
+- Recent and Review views in the sidebar, beside Index. Recent groups notes by when you last changed them — Today, Last 7 days, Last 30 days, Earlier. Review lists the notes agents changed that you haven't opened since.
+
+### Fixed
+
+- Typing `` `code` `` now becomes inline code with an input method (Chinese, Japanese, Korean) too.
+- Inline code is also made when you type the closing backtick after the text, not only when the pair is typed in one go.
+
 ## [0.17.0] - 2026-12-02
 
 ### Added
