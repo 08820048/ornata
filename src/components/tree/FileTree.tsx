@@ -11,18 +11,21 @@ import {
   type DragEndEvent,
 } from "@dnd-kit/core";
 import {
+  IconChevronRight,
   IconFilePlus,
   IconFileText,
+  IconFocus2,
   IconFolder,
   IconFolderOpen,
   IconFolderPlus,
+  IconFolderSymlink,
+  IconLayoutKanban,
   IconLayoutSidebarRight,
+  IconListCheck,
   IconPencil,
   IconPin,
+  IconPlus,
   IconTrash,
-  IconLayoutKanban,
-  IconListCheck,
-  IconFolderSymlink,
 } from "@tabler/icons-react";
 import { AnimatePresence, motion } from "motion/react";
 import {
@@ -36,16 +39,22 @@ import {
 import { toast } from "sonner";
 import { ipc } from "@/lib/ipc";
 import { useProjects } from "@/stores/projects";
-import { canMoveInto, sortChildren, topLevelRels } from "@/lib/tree";
+import {
+  canMoveInto,
+  countNotes,
+  findTreeNode,
+  sortChildren,
+  topLevelRels,
+} from "@/lib/tree";
 import type { TreeNode, TreeSort } from "@/lib/types";
-import { EASE_OUT } from "@/lib/ease";
+import { EASE_OUT, glide, MOTION, SPRING_LAYOUT } from "@/lib/ease";
 import { openRelAside } from "@/lib/openAside";
-import { vaultNote } from "@/lib/noteRef";
+import { relIsUnder, vaultNote } from "@/lib/noteRef";
 import { cx, isMac, parentDir } from "@/lib/utils";
-import { relIsUnder } from "@/lib/noteRef";
 import { MoveDialog } from "@/components/library/MoveDialog";
 import { AgentTouch } from "@/components/mcp/AgentTouch";
 import { useReview } from "@/stores/review";
+import { useSidebarNav } from "@/stores/sidebarNav";
 import { modKey, type Pick, useTreeSelection } from "./useTreeSelection";
 import { useVault } from "@/stores/vault";
 import {
@@ -53,7 +62,7 @@ import {
   type MenuItem,
   type MenuPosition,
 } from "@/components/ui/ContextMenu";
-import { ActionSwapIcon } from "@/components/motion/action-swap";
+import { EntryTitle } from "./EntryTitle";
 import { useT } from "@/stores/locale";
 
 const ROOT_DROP_ID = "ornata:notes-root";
@@ -70,7 +79,7 @@ interface TreeApi {
   renaming: string | null;
   setRenaming: (rel: string | null) => void;
   focusRel: string | null;
-  setFocusRel: (rel: string) => void;
+  setFocusRel: (rel: string | null) => void;
   /** What is being dragged: the selection when the row picked up is in it, else that row. */
   dragged: string[];
   openMenu: (position: MenuPosition, node: TreeNode) => void;
@@ -81,6 +90,7 @@ interface TreeApi {
   pick: (rel: string, how: Pick) => boolean;
   clearSelection: () => void;
   trashSelection: (fallback: string) => void;
+  focusFolder: (rel: string) => void;
 }
 
 const TreeContext = createContext<TreeApi | null>(null);
@@ -90,6 +100,10 @@ export function FileTree() {
   const tree = useVault((s) => s.tree);
   const treeSort = useVault((s) => s.treeSort);
   const moveEntry = useVault((s) => s.moveEntry);
+  const focusDir = useSidebarNav((s) => s.focusDir);
+  const focusDirection = useSidebarNav((s) => s.focusDirection);
+  const setFocusDir = useSidebarNav((s) => s.setFocusDir);
+
   const [renaming, setRenaming] = useState<string | null>(null);
   const [focusRel, setFocusRel] = useState<string | null>(null);
   const [dragging, setDragging] = useState<string | null>(null);
@@ -97,6 +111,17 @@ export function FileTree() {
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
   );
+
+  const focusedNode = focusDir ? findTreeNode(tree, focusDir) : null;
+  const focusedFolder = focusedNode?.kind === "folder" ? focusedNode : null;
+  const visibleTree = focusedFolder ? (focusedFolder.children ?? []) : tree;
+  const rootDir = focusedFolder ? focusedFolder.rel : "";
+
+  useEffect(() => {
+    if (focusDir && tree.length > 0 && !focusedFolder) {
+      setFocusDir(null);
+    }
+  }, [focusDir, tree, focusedFolder, setFocusDir]);
 
   const [moving, setMoving] = useState<TreeNode[] | null>(null);
   const [menu, setMenu] = useState<{
@@ -111,12 +136,20 @@ export function FileTree() {
       setSelected(new Set());
       void useVault.getState().deleteEntries(rels);
     },
-    [selected],
+    [selected, setSelected],
   );
 
   const openMenu = useCallback(
     (position: MenuPosition, node: TreeNode) => setMenu({ position, node }),
     [],
+  );
+
+  const focusFolder = useCallback(
+    (rel: string) => {
+      clearSelection();
+      setFocusDir(rel);
+    },
+    [clearSelection, setFocusDir],
   );
 
   const finishDrag = ({ over }: DragEndEvent) => {
@@ -133,7 +166,7 @@ export function FileTree() {
       moveEntry(movable[0], dir);
     }
   };
-  const draggedNode = dragging ? findNode(tree, dragging) : null;
+  const draggedNode = dragging ? findTreeNode(tree, dragging) : null;
 
   useEffect(() => {
     const currentView = useVault.getState().view;
@@ -141,9 +174,9 @@ export function FileTree() {
       currentView?.type === "note" && currentView.note.kind === "vault"
         ? currentView.note.rel
         : null;
-    if (focusRel && findNode(tree, focusRel)) return;
-    setFocusRel(activeRel && findNode(tree, activeRel) ? activeRel : tree[0]?.rel ?? null);
-  }, [tree, focusRel]);
+    if (focusRel && findTreeNode(visibleTree, focusRel)) return;
+    setFocusRel(activeRel && findTreeNode(visibleTree, activeRel) ? activeRel : visibleTree[0]?.rel ?? null);
+  }, [visibleTree, focusRel]);
 
   return (
     <DndContext
@@ -166,9 +199,16 @@ export function FileTree() {
           pick,
           clearSelection,
           trashSelection,
+          focusFolder,
         }}
       >
-        <TreeList tree={tree} dragged={dragged} onBackgroundClick={clearSelection} />
+        <TreeList
+          tree={visibleTree}
+          rootDir={rootDir}
+          direction={focusDirection}
+          dragged={dragged}
+          onBackgroundClick={clearSelection}
+        />
         {menu && (
           <ContextMenu
             position={menu.position}
@@ -193,7 +233,7 @@ export function FileTree() {
   /** The menu on a row of a selection: what can be done to all of it at once. */
   function selectionItems(): MenuItem[] {
     const rels = topLevelRels(selected);
-    const nodes = rels.map((rel) => findNode(tree, rel)).filter((node): node is TreeNode => node !== null);
+    const nodes = rels.map((rel) => findTreeNode(tree, rel)).filter((node): node is TreeNode => node !== null);
     return [
       {
         label: t("tree.moveSelected", { count: nodes.length }),
@@ -226,6 +266,11 @@ export function FileTree() {
     }
     if (node.kind === "folder") {
       items.push(
+        {
+          label: t("tree.focusFolder"),
+          icon: IconFocus2,
+          onSelect: () => focusFolder(node.rel),
+        },
         {
           label: t("common.newNote"),
           icon: IconFilePlus,
@@ -280,28 +325,17 @@ export function FileTree() {
 
 const isProject = (rel: string) => useProjects.getState().projects.some((p) => p.rel === rel);
 
-function findNode(nodes: TreeNode[], rel: string): TreeNode | null {
-  for (const node of nodes) {
-    if (node.rel === rel) return node;
-    const child = node.children ? findNode(node.children, rel) : null;
-    if (child) return child;
-  }
-  return null;
-}
-
 function DragPreview({ node, count }: { node: TreeNode; count: number }) {
   const t = useT();
   const isFolder = node.kind === "folder";
   return (
     <div className="flex h-[30px] w-[208px] items-center rounded-md border border-line bg-panel px-2 text-[13px] text-ink shadow-lg shadow-black/10">
       {isFolder ? (
-        <IconFolder size={14} stroke={1.75} className="mr-2 text-faint" />
+        <IconFolder size={14} stroke={1.75} className="mr-2 shrink-0 text-faint" />
       ) : (
-        <IconFileText size={14} stroke={1.75} className="mr-2 text-faint" />
+        <IconFileText size={14} stroke={1.75} className="mr-2 shrink-0 text-faint" />
       )}
-      <span className={cx("truncate", isFolder && "font-medium")}>
-        {node.name}
-      </span>
+      <EntryTitle name={node.name} className={cx(isFolder && "font-medium")} />
       {count > 1 && (
         <span className="ml-auto shrink-0 pl-2 text-[11px] text-faint">{t("tree.selectedCount", { count })}</span>
       )}
@@ -311,21 +345,25 @@ function DragPreview({ node, count }: { node: TreeNode; count: number }) {
 
 function TreeList({
   tree,
+  rootDir,
+  direction,
   dragged,
   onBackgroundClick,
 }: {
   tree: TreeNode[];
+  rootDir: string;
+  direction: 1 | -1;
   dragged: string[];
   onBackgroundClick: () => void;
 }) {
   const t = useT();
   const treeSort = useVault((s) => s.treeSort);
   const sorted = sortChildren(tree, treeSort);
-  const eligible = dragged.some((rel) => parentDir(rel) !== "");
+  const eligible = dragged.some((rel) => parentDir(rel) !== rootDir);
   const { setNodeRef } = useDroppable({
     id: ROOT_DROP_ID,
     disabled: !eligible,
-    data: { dir: "" },
+    data: { dir: rootDir },
   });
 
   return (
@@ -337,16 +375,23 @@ function TreeList({
       onClick={(event) => {
         if (event.target === event.currentTarget) onBackgroundClick();
       }}
-      className="no-scrollbar relative min-h-0 flex-1 overflow-y-auto px-2 pb-6 pt-1"
+      className="no-scrollbar relative min-h-0 flex-1 overflow-y-auto px-2 pb-6 pt-0.5"
     >
-      {sorted.map((node) => (
-        <Row key={node.rel} node={node} depth={0} />
-      ))}
-      {tree.length === 0 && (
-        <p className="px-2 pt-2 text-[12.5px] leading-relaxed text-faint">
-          {t("tree.empty")}
-        </p>
-      )}
+      <motion.div
+        key={rootDir || "__root__"}
+        initial={rootDir ? { opacity: 0, x: direction * 10 } : false}
+        animate={{ opacity: 1, x: 0 }}
+        transition={glide(MOTION.normal)}
+      >
+        {sorted.map((node) => (
+          <Row key={node.rel} node={node} depth={0} />
+        ))}
+        {tree.length === 0 && (
+          <p className="px-2 pt-2 text-[12.5px] leading-relaxed text-faint">
+            {rootDir ? t("common.empty") : t("tree.empty")}
+          </p>
+        )}
+      </motion.div>
     </div>
   );
 }
@@ -358,19 +403,31 @@ function Row({ node, depth }: { node: TreeNode; depth: number }) {
   const expanded = useVault((s) => s.expanded);
   const toggleExpanded = useVault((s) => s.toggleExpanded);
   const setView = useVault((s) => s.setView);
+  const createNote = useVault((s) => s.createNote);
 
   const isFolder = node.kind === "folder";
   const isOpen = expanded.has(node.rel);
-  const isActive =
-    view?.type === "note" &&
-    view.note.kind === "vault" &&
-    view.note.rel === node.rel;
+  const activeRel =
+    view?.type === "note" && view.note.kind === "vault"
+      ? view.note.rel
+      : null;
+  const isActive = !isFolder && activeRel === node.rel;
+  const isActiveAncestor = isFolder && activeRel !== null && relIsUnder(activeRel, node.rel);
   const isRenaming = api?.renaming === node.rel;
   const isSelected = api?.selected.has(node.rel) ?? false;
-  // A project is a marked folder: a small board icon opens its tasks.
   const project = useProjects((s) => isFolder && s.projects.some((p) => p.rel === node.rel));
+  const pendingReview = useReview((s) =>
+    isFolder
+      ? Object.keys(s.pending).some((p) => p.startsWith(`${node.rel}/`))
+      : Boolean(s.pending[node.rel]),
+  );
+  const noteCount = isFolder && !isOpen ? countNotes(node) : 0;
+
   const targetDir = isFolder ? node.rel : parentDir(node.rel);
-  const invalidTarget = Boolean(api?.dragged.some((rel) => relIsUnder(targetDir, rel)));
+  const invalidTarget =
+    (api?.dragged.length ?? 0) === 0 ||
+    !(api?.dragged.some((rel) => canMoveInto(rel, targetDir)) ?? false);
+
   const {
     attributes,
     listeners,
@@ -397,6 +454,13 @@ function Row({ node, depth }: { node: TreeNode; depth: number }) {
     if (isActive) rowEl.current?.scrollIntoView?.({ block: "nearest" });
   }, [isActive]);
 
+  const indentPx = 8 + depth * 14;
+  // Notes omit the repeated document icon and align their label cleanly with
+  // sibling folder titles (past the 14px chevron slot + 4px gap).
+  const paddingLeft = isFolder ? indentPx : indentPx + 18;
+  const railLeft = indentPx + 6;
+  const showHoverActions = !isRenaming && !isSelected && !isDragging;
+
   return (
     <>
       <div
@@ -408,18 +472,18 @@ function Row({ node, depth }: { node: TreeNode; depth: number }) {
         aria-expanded={isFolder ? isOpen : undefined}
         tabIndex={api?.focusRel === node.rel ? 0 : -1}
         className={cx(
-          "group relative flex h-[30px] touch-none cursor-pointer items-center rounded-md pr-1.5 text-[13px] transition-colors duration-100",
+          "group relative flex h-[29px] touch-none cursor-pointer items-center rounded-md pr-1.5 text-[13px] transition-colors duration-100",
           isSelected
             ? "bg-invert text-invert-ink"
             : isActive
-              ? "bg-active text-ink"
-              : "text-muted hover:bg-hover hover:text-ink",
+              ? "text-ink"
+              : isActiveAncestor
+                ? "text-ink/85 hover:bg-hover hover:text-ink"
+                : "text-muted hover:bg-hover hover:text-ink",
           isOver && !isActive && !isSelected && "bg-active text-ink",
           (isDragging || (isSelected && api?.dragged.includes(node.rel) && api.dragged.length > 1)) && "opacity-40",
         )}
-        style={{
-          paddingLeft: 8 + depth * 15,
-        }}
+        style={{ paddingLeft }}
         onClick={(event) => {
           api?.setFocusRel(node.rel);
           if (api?.pick(node.rel, { toggle: modKey(event), range: event.shiftKey })) return;
@@ -428,6 +492,11 @@ function Row({ node, depth }: { node: TreeNode; depth: number }) {
           } else {
             setView({ type: "note", note: vaultNote(node.rel) });
           }
+        }}
+        onDoubleClick={(event) => {
+          if (!isFolder || isRenaming || modKey(event) || event.shiftKey) return;
+          event.stopPropagation();
+          api?.focusFolder(node.rel);
         }}
         onContextMenu={(event) => {
           event.preventDefault();
@@ -501,55 +570,150 @@ function Row({ node, depth }: { node: TreeNode; depth: number }) {
         }}
         data-rel={node.rel}
       >
-        {isFolder ? (
-          <ActionSwapIcon
-            value={isOpen ? "open" : "closed"}
-            animation="roll"
-            className={cx(
-              "mr-2 h-[14px] w-[14px]",
-              isSelected ? "text-invert-ink" : isActive ? "text-ink" : "text-faint",
-            )}
-          >
-            {isOpen ? (
-              <IconFolderOpen size={14} stroke={1.75} />
-            ) : (
-              <IconFolder size={14} stroke={1.75} />
-            )}
-          </ActionSwapIcon>
-        ) : (
-          <IconFileText
-            size={14}
-            stroke={1.75}
-            className={cx("mr-2 shrink-0", isSelected ? "text-invert-ink" : isActive ? "text-ink" : "text-faint")}
+        {isActive && !isSelected && (
+          <motion.span
+            layoutId="ornata-tree-active"
+            transition={SPRING_LAYOUT}
+            className="pointer-events-none absolute inset-0 rounded-md bg-active"
           />
         )}
 
-        {isRenaming ? (
-          <RenameInput node={node} />
-        ) : (
-          <span className={cx("truncate", isFolder && "font-medium")} title={node.name}>
-            {node.name}
-          </span>
-        )}
-        {!isRenaming && <ReviewDot rel={node.rel} folder={isFolder} />}
-        {!isFolder && !isRenaming && <AgentTouch rel={node.rel} className={cx("ml-auto pl-1.5", isSelected && "text-invert-ink/70")} />}
-        {project && !isRenaming && (
-          <button
-            type="button"
-            aria-label={t("projects.showTasks")}
-            title={t("projects.showTasks")}
-            onClick={(event) => {
-              event.stopPropagation();
-              useProjects.getState().open(node.rel);
-            }}
-            className={cx(
-              "ml-auto grid h-5 w-5 shrink-0 place-items-center rounded transition-colors duration-100",
-              isSelected ? "text-invert-ink/70" : "text-faint hover:bg-hover hover:text-ink",
-            )}
-          >
-            <IconLayoutKanban size={13} stroke={1.75} />
-          </button>
-        )}
+        <div className="relative z-10 flex min-w-0 flex-1 items-center">
+          {isFolder && (
+            <span
+              className={cx(
+                "mr-1 grid h-[14px] w-[14px] shrink-0 place-items-center transition-colors duration-100",
+                isSelected ? "text-invert-ink" : isActiveAncestor ? "text-muted" : "text-faint",
+              )}
+            >
+              <IconChevronRight
+                size={12}
+                stroke={2.1}
+                className={cx("transition-transform duration-150", isOpen && "rotate-90")}
+              />
+            </span>
+          )}
+
+          {isRenaming ? (
+            <RenameInput node={node} />
+          ) : (
+            <EntryTitle
+              name={node.name}
+              className={cx(isFolder && "font-medium", isActive && !isSelected && "font-medium")}
+              prefixClassName={isSelected ? "text-invert-ink/65" : undefined}
+            />
+          )}
+
+          {!isRenaming && (
+            <div className="ml-auto flex shrink-0 items-center pl-1.5">
+              {/* Quiet resting signal (hidden on hover when quick actions take the slot) */}
+              <div
+                className={cx(
+                  "flex items-center gap-1",
+                  showHoverActions && "group-hover:hidden",
+                )}
+              >
+                {!isFolder && (
+                  <AgentTouch
+                    rel={node.rel}
+                    className={cx(isSelected && "text-invert-ink/70")}
+                  />
+                )}
+                {pendingReview && (
+                  <ReviewDot rel={node.rel} folder={isFolder} selected={isSelected} />
+                )}
+                {project && (
+                  <button
+                    type="button"
+                    aria-label={t("projects.showTasks")}
+                    title={t("projects.showTasks")}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      useProjects.getState().open(node.rel);
+                    }}
+                    className={cx(
+                      "grid h-5 w-5 shrink-0 place-items-center rounded transition-colors duration-100",
+                      isSelected ? "text-invert-ink/70" : "text-faint hover:bg-hover hover:text-ink",
+                    )}
+                  >
+                    <IconLayoutKanban size={13} stroke={1.75} />
+                  </button>
+                )}
+                {isFolder && !isOpen && !project && !pendingReview && noteCount > 0 && (
+                  <span
+                    className={cx(
+                      "pr-0.5 font-mono text-[10.5px] tabular-nums",
+                      isSelected ? "text-invert-ink/65" : "text-faint/80",
+                    )}
+                  >
+                    {noteCount}
+                  </span>
+                )}
+              </div>
+
+              {/* Hover quick actions */}
+              {showHoverActions && (
+                <div className="hidden items-center gap-0.5 group-hover:flex">
+                  {isFolder ? (
+                    <>
+                      {project && (
+                        <button
+                          type="button"
+                          aria-label={t("projects.showTasks")}
+                          title={t("projects.showTasks")}
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            useProjects.getState().open(node.rel);
+                          }}
+                          className="grid h-5 w-5 place-items-center rounded text-faint transition-colors duration-100 hover:bg-active hover:text-ink"
+                        >
+                          <IconLayoutKanban size={12.5} stroke={1.75} />
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        aria-label={t("common.newNote")}
+                        title={t("common.newNote")}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          void createNote(node.rel);
+                        }}
+                        className="grid h-5 w-5 place-items-center rounded text-faint transition-colors duration-100 hover:bg-active hover:text-ink"
+                      >
+                        <IconPlus size={12.5} stroke={2} />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={t("tree.focusFolder")}
+                        title={t("tree.focusFolder")}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          api?.focusFolder(node.rel);
+                        }}
+                        className="grid h-5 w-5 place-items-center rounded text-faint transition-colors duration-100 hover:bg-active hover:text-ink"
+                      >
+                        <IconFocus2 size={12.5} stroke={1.85} />
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      aria-label={t("split.openAside")}
+                      title={t("split.openAside")}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        openRelAside(node.rel);
+                      }}
+                      className="grid h-5 w-5 place-items-center rounded text-faint transition-colors duration-100 hover:bg-active hover:text-ink"
+                    >
+                      <IconLayoutSidebarRight size={12.5} stroke={1.85} />
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
       </div>
 
       <AnimatePresence initial={false}>
@@ -560,15 +724,23 @@ function Row({ node, depth }: { node: TreeNode; depth: number }) {
             animate={{ height: "auto", opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.18, ease: EASE_OUT }}
-            className="overflow-hidden"
+            className="relative overflow-hidden"
           >
+            <span
+              aria-hidden="true"
+              className={cx(
+                "pointer-events-none absolute bottom-1.5 top-1 w-px transition-colors duration-200",
+                isActiveAncestor ? "bg-ink/30" : "bg-line-soft",
+              )}
+              style={{ left: railLeft }}
+            />
             {sortChildren(node.children ?? [], api?.treeSort ?? "name").map((child) => (
               <Row key={child.rel} node={child} depth={depth + 1} />
             ))}
             {node.children?.length === 0 && (
               <p
                 className="py-0.5 text-[12px] italic text-faint"
-                style={{ paddingLeft: 26 + (depth + 1) * 14 }}
+                style={{ paddingLeft: indentPx + 18 + 14 }}
               >
                 {t("common.empty")}
               </p>
@@ -582,16 +754,22 @@ function Row({ node, depth }: { node: TreeNode; depth: number }) {
 
 /**
  * A note an agent changed that you haven't opened since (`stores/review.ts`),
- * or a folder holding one: a small dot after the name.
+ * or a folder holding one: a small dot on the right.
  */
-function ReviewDot({ rel, folder }: { rel: string; folder: boolean }) {
+function ReviewDot({ rel, folder, selected }: { rel: string; folder: boolean; selected: boolean }) {
   const t = useT();
   const pending = useReview((s) =>
     folder ? Object.keys(s.pending).some((p) => p.startsWith(`${rel}/`)) : s.pending[rel] ?? null,
   );
   if (!pending) return null;
   const label = pending === true ? t("review.folder") : t("review.note", { who: pending.agent });
-  return <span title={label} aria-label={label} className="ml-1.5 size-1.5 shrink-0 rounded-full bg-ink/60" />;
+  return (
+    <span
+      title={label}
+      aria-label={label}
+      className={cx("size-1.5 shrink-0 rounded-full", selected ? "bg-invert-ink/80" : "bg-ink/60")}
+    />
+  );
 }
 
 function RenameInput({ node }: { node: TreeNode }) {
